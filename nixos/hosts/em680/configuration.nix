@@ -1,8 +1,10 @@
-{ config, pkgs, noctalia-plugins, ... }:
+{ config, gatewayMihomo, pkgs, noctalia-plugins, ... }:
 
 {
   imports = [ 
     ./hardware-configuration.nix
+    ../../gateways.nix
+    ../../modules/dual-gateway.nix
   ];
 
   boot.loader.systemd-boot.enable = true;
@@ -38,7 +40,7 @@
     enable = true;
     serviceMode = true;
     tunMode = true;
-    autoStart = true;
+    autoStart = false;
     group = "wheel";
   };  
 
@@ -49,8 +51,12 @@
     openFirewall = false;
   };
 
-  services.tailscale.enable = true;
-  services.tailscale.useRoutingFeatures = "server";
+  services.dualGateway = {
+    enable = true;
+    mihomoPackage = gatewayMihomo;
+    nodeName = "em680";
+    wanInterface = "wlp1s0";
+  };
 
   networking.firewall.interfaces =
     let
