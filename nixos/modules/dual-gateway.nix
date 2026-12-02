@@ -11,6 +11,11 @@ let
     "https://223.6.6.6/dns-query"
   ];
   controlDomains = [ "+.tailscale.com" "+.tailscale.io" "+.ts.net" ];
+  uplinkRunner = pkgs.writeShellApplication {
+    name = "mihomo-uplink";
+    runtimeInputs = [ pkgs.iproute2 pkgs.jq pkgs.networkmanager ];
+    text = builtins.readFile ./mihomo-uplink.sh;
+  };
 
   # The same target generates the same profile on every host.
   clashProfile = target: (pkgs.formats.yaml { }).generate "Tailscale-${target.name}.yaml" {
@@ -54,19 +59,17 @@ let
       unit = "dual-gateway-exit-${name}";
       # Honor the uppercase keys used by the original shared profile.
       exitAddress = ''.[$name] // .[($name | ascii_upcase)]'';
-      physicalDns = map (server: "${server}#${cfg.wanInterface}") dnsServers;
       backend = pkgs.writeText "${unit}.json" (builtins.toJSON {
         mode = "rule";
         log-level = "info";
         mixed-port = target.port;
         bind-address = "127.0.0.1";
         allow-lan = false;
-        interface-name = cfg.wanInterface;
         dns = {
           enable = true;
           enhanced-mode = "redir-host";
-          nameserver = physicalDns;
-          proxy-server-nameserver = physicalDns;
+          nameserver = dnsServers;
+          proxy-server-nameserver = dnsServers;
         };
         proxies = [{
           name = target.name;
@@ -75,7 +78,6 @@ let
           state-dir = "/var/lib/${unit}/tsnet";
           accept-routes = false;
           exit-node-allow-lan-access = true;
-          interface-name = cfg.wanInterface;
           udp = true;
         }];
         rules = [ "MATCH,${target.name}" ];
@@ -116,7 +118,7 @@ let
               | if $auth == "" then . else .proxies[0]["auth-key"] = $auth end
             ' ${backend} > "$RUNTIME_DIRECTORY/config.json"
         '';
-        ExecStart = ''${lib.getExe cfg.mihomoPackage} -d "/var/lib/${unit}" -f "/run/${unit}/config.json"'';
+        ExecStart = ''${lib.getExe uplinkRunner} ${lib.getExe cfg.mihomoPackage} "/var/lib/${unit}" "/run/${unit}/config.json"'';
       };
     };
 
@@ -148,10 +150,6 @@ in
     nodeName = lib.mkOption {
       type = lib.types.strMatching "[A-Za-z0-9-]+";
       description = "This host's name in the shared gateway list.";
-    };
-    wanInterface = lib.mkOption {
-      type = lib.types.strMatching "[A-Za-z0-9_.-]+";
-      description = "Physical interface used for Tailscale outbound transport and DNS.";
     };
     hotspotInterface = lib.mkOption {
       type = lib.types.nullOr (lib.types.strMatching "[A-Za-z0-9_.-]+");
@@ -211,9 +209,8 @@ in
         assertion = !hasHotspot || (
           cfg.hotspotInterface != null && cfg.hotspotConnection != null
           && builtins.elem cfg.hotspotSubnet cfg.lanSubnets
-          && cfg.wanInterface != cfg.hotspotInterface
         );
-        message = "Set all hotspot options together, with separate WAN and hotspot interfaces and a subnet from the shared list.";
+        message = "Set all hotspot options together and use a subnet from the shared list.";
       }
       {
         assertion = lib.hasPrefix "/" cfg.exitNodesFile

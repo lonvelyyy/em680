@@ -55,7 +55,6 @@
     enable = true;
     mihomoPackage = gatewayMihomo;
     nodeName = "em680";
-    wanInterface = "wlp1s0";
   };
 
   networking.firewall.interfaces =
