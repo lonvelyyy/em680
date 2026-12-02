@@ -1,0 +1,55 @@
+{
+  description = "My NixOS configuration";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    noctalia.url = "github:noctalia-dev/noctalia";
+    noctalia-plugins = {
+      url = "github:noctalia-dev/official-plugins/bf5b3587049d9d6411daa67505804741ae33fb0a";
+      flake = false;
+    };
+    magpie = {
+      url = "github:yetone/magpie-releases";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = inputs@{ nixpkgs, home-manager, noctalia, ... }: {
+    nixosConfigurations = nixpkgs.lib.genAttrs [ "em680" ] (host: nixpkgs.lib.nixosSystem {
+      specialArgs = { inherit (inputs) noctalia-plugins; };
+
+      modules = [
+        ./nixos/common.nix
+        ./nixos/hosts/${host}/configuration.nix
+
+        home-manager.nixosModules.home-manager
+
+        {
+          nixpkgs.overlays = [ inputs.magpie.overlays.default ];
+
+          home-manager.useGlobalPkgs = true;
+          home-manager.useUserPackages = true;
+
+          home-manager.extraSpecialArgs = {
+            unstable = import inputs.nixpkgs-unstable {
+              system = "x86_64-linux";
+              config.allowUnfree = true;
+            };
+          };
+
+          home-manager.sharedModules = [
+            noctalia.homeModules.default
+          ];
+
+          home-manager.users.lonvelyyy = import ./home.nix;
+        }
+      ];
+    });
+  };
+}
