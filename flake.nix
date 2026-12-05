@@ -24,7 +24,6 @@
     nixosConfigurations = nixpkgs.lib.genAttrs [ "em680" ] (host: nixpkgs.lib.nixosSystem {
       specialArgs = {
         inherit (inputs) noctalia-plugins;
-        gatewayMihomo = inputs.nixpkgs-unstable.legacyPackages.x86_64-linux.mihomo;
       };
 
       modules = [

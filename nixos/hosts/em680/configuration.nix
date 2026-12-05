@@ -1,11 +1,7 @@
-{ config, gatewayMihomo, pkgs, noctalia-plugins, ... }:
+{ config, pkgs, noctalia-plugins, ... }:
 
 {
-  imports = [ 
-    ./hardware-configuration.nix
-    ../../gateways.nix
-    ../../modules/dual-gateway.nix
-  ];
+  imports = [ ./hardware-configuration.nix ];
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
@@ -34,16 +30,6 @@
 
   hardware.bluetooth.enable = true;
 
-  networking.firewall.checkReversePath = "loose";
-
-  programs.clash-verge = {
-    enable = true;
-    serviceMode = true;
-    tunMode = true;
-    autoStart = false;
-    group = "wheel";
-  };  
-
   services.sunshine = {
     enable = true;
     autoStart = true;
@@ -51,29 +37,10 @@
     openFirewall = false;
   };
 
-  services.dualGateway = {
-    enable = true;
-    mihomoPackage = gatewayMihomo;
-    nodeName = "em680";
+  networking.firewall.interfaces.wlp1s0 = {
+    allowedTCPPorts = [ 47984 47989 48010 ];
+    allowedUDPPorts = [ 47998 47999 48000 48002 48010 ];
   };
-
-  networking.firewall.interfaces =
-    let
-      sunshineStreamingPorts = {
-        allowedTCPPorts = [ 47984 47989 48010 ];
-        allowedUDPPorts = [ 47998 47999 48000 48002 48010 ];
-      };
-    in
-    {
-      tailscale0 = sunshineStreamingPorts // {
-        allowedTCPPorts = sunshineStreamingPorts.allowedTCPPorts ++ [ 47990 ];
-      };
-      wlp1s0 = sunshineStreamingPorts;
-    };
-
-  networking.firewall.allowedUDPPorts = [
-    config.services.tailscale.port
-  ];
 
   programs.niri.enable = true;
 
