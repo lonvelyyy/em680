@@ -87,75 +87,75 @@ workspace "9"
 
 
 binds {
-    Mod+Space repeat=false hotkey-overlay-title="Open launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
-    Mod+Shift+Escape hotkey-overlay-title="Open terminal" { spawn "kitty"; }
-    Mod+Escape { toggle-overview; }
+    Ctrl+Alt+Space repeat=false hotkey-overlay-title="Open launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Ctrl+Alt+Shift+Escape hotkey-overlay-title="Open terminal" { spawn "kitty"; }
+    Ctrl+Alt+Escape { toggle-overview; }
 
 
 
-    Mod+Minus repeat=false { close-window; }
-    Mod+Alt+Minus { fullscreen-window; }
-    Mod+Slash { switch-preset-column-width; }
-    Mod+Alt+Slash { maximize-column; }
-    Mod+Shift+Backslash { switch-preset-window-height; }
-    Mod+Shift+Alt+Backslash { toggle-column-tabbed-display; }
+    Ctrl+Alt+Minus repeat=false { close-window; }
+    Ctrl+Alt+Mod+Minus { fullscreen-window; }
+    Ctrl+Alt+Slash { switch-preset-column-width; }
+    Ctrl+Alt+Mod+Slash { maximize-column; }
+    Ctrl+Alt+Shift+Backslash { switch-preset-window-height; }
+    Ctrl+Alt+Shift+Mod+Backslash { toggle-column-tabbed-display; }
 
-    Mod+Shift+BracketLeft { consume-window-into-column; }
-    Mod+Shift+BracketRight { consume-or-expel-window-left; }
-    Mod+Shift+8 { consume-or-expel-window-right; }
-    Mod+Shift+7 { expel-window-from-column; }
-    Mod+Shift+Alt+BracketLeft { move-workspace-to-monitor-left; }
-    Mod+Shift+Alt+BracketRight { move-workspace-to-monitor-down; }
-    Mod+Shift+Alt+8 { move-workspace-to-monitor-up; }
-    Mod+Shift+Alt+7 { move-workspace-to-monitor-right; }
+    Ctrl+Alt+Shift+BracketLeft { consume-window-into-column; }
+    Ctrl+Alt+Shift+BracketRight { consume-or-expel-window-left; }
+    Ctrl+Alt+Shift+8 { consume-or-expel-window-right; }
+    Ctrl+Alt+Shift+7 { expel-window-from-column; }
+    Ctrl+Alt+Shift+Mod+BracketLeft { move-workspace-to-monitor-left; }
+    Ctrl+Alt+Shift+Mod+BracketRight { move-workspace-to-monitor-down; }
+    Ctrl+Alt+Shift+Mod+8 { move-workspace-to-monitor-up; }
+    Ctrl+Alt+Shift+Mod+7 { move-workspace-to-monitor-right; }
 
-    Mod+Shift+9 { focus-column-left; }
-    Mod+Equal { focus-column-right; }
-    Mod+Shift+0 { focus-window-down; }
-    Mod+Shift+1 { focus-window-up; }
-    Mod+Shift+Alt+9 { move-column-left; }
-    Mod+Alt+Equal { move-column-right; }
-    Mod+Shift+Alt+1 { move-window-up; }
-    Mod+Shift+Alt+0 { move-window-down; }
+    Ctrl+Alt+Shift+9 { focus-column-left; }
+    Ctrl+Alt+Equal { focus-column-right; }
+    Ctrl+Alt+Shift+0 { focus-window-down; }
+    Ctrl+Alt+Shift+1 { focus-window-up; }
+    Ctrl+Alt+Shift+Mod+9 { move-column-left; }
+    Ctrl+Alt+Mod+Equal { move-column-right; }
+    Ctrl+Alt+Shift+Mod+1 { move-window-up; }
+    Ctrl+Alt+Shift+Mod+0 { move-window-down; }
 
-    Mod+BracketLeft { focus-monitor-left; }
-    Mod+BracketRight { focus-monitor-down; }
-    Mod+Shift+Equal { focus-monitor-up; }
-    Mod+Shift+Grave { focus-monitor-right; }
-    Mod+Alt+BracketLeft { move-column-to-monitor-left; }
-    Mod+Alt+BracketRight { move-column-to-monitor-down; }
-    Mod+Shift+Alt+Equal { move-column-to-monitor-up; }
-    Mod+Shift+Alt+Grave { move-column-to-monitor-right; }
+    Ctrl+Alt+BracketLeft { focus-monitor-left; }
+    Ctrl+Alt+BracketRight { focus-monitor-down; }
+    Ctrl+Alt+Shift+Equal { focus-monitor-up; }
+    Ctrl+Alt+Shift+Grave { focus-monitor-right; }
+    Ctrl+Alt+Mod+BracketLeft { move-column-to-monitor-left; }
+    Ctrl+Alt+Mod+BracketRight { move-column-to-monitor-down; }
+    Ctrl+Alt+Shift+Mod+Equal { move-column-to-monitor-up; }
+    Ctrl+Alt+Shift+Mod+Grave { move-column-to-monitor-right; }
 
-    Mod+Shift+Slash { toggle-window-floating; }
-    Mod+Shift+Alt+Slash { switch-focus-between-floating-and-tiling; } 
+    Ctrl+Alt+Shift+Slash { toggle-window-floating; }
+    Ctrl+Alt+Shift+Mod+Slash { switch-focus-between-floating-and-tiling; } 
 
 
 
-    Mod+Shift+4 { screenshot-window; }
-    Mod+Shift+3 { screenshot; }
-    Mod+Shift+2 { screenshot-screen; }
+    Ctrl+Alt+Shift+4 { screenshot-window; }
+    Ctrl+Alt+Shift+3 { screenshot; }
+    Ctrl+Alt+Shift+2 { screenshot-screen; }
 
-    Mod+1 { focus-workspace "1"; }
-    Mod+2 { focus-workspace "2"; }
-    Mod+3 { focus-workspace "3"; }
-    Mod+4 { focus-workspace "4"; }
-    Mod+5 { focus-workspace "5"; }
-    Mod+6 { focus-workspace "6"; }
-    Mod+7 { focus-workspace "7"; }
-    Mod+8 { focus-workspace "8"; }
-    Mod+9 { focus-workspace "9"; }
-    Mod+Alt+1 { move-column-to-workspace "1"; }
-    Mod+Alt+2 { move-column-to-workspace "2"; }
-    Mod+Alt+3 { move-column-to-workspace "3"; }
-    Mod+Alt+4 { move-column-to-workspace "4"; }
-    Mod+Alt+5 { move-column-to-workspace "5"; }
-    Mod+Alt+6 { move-column-to-workspace "6"; }
-    Mod+Alt+7 { move-column-to-workspace "7"; }
-    Mod+Alt+8 { move-column-to-workspace "8"; }
-    Mod+Alt+9 { move-column-to-workspace "9"; }
+    Ctrl+Alt+1 { focus-workspace "1"; }
+    Ctrl+Alt+2 { focus-workspace "2"; }
+    Ctrl+Alt+3 { focus-workspace "3"; }
+    Ctrl+Alt+4 { focus-workspace "4"; }
+    Ctrl+Alt+5 { focus-workspace "5"; }
+    Ctrl+Alt+6 { focus-workspace "6"; }
+    Ctrl+Alt+7 { focus-workspace "7"; }
+    Ctrl+Alt+8 { focus-workspace "8"; }
+    Ctrl+Alt+9 { focus-workspace "9"; }
+    Ctrl+Alt+Mod+1 { move-column-to-workspace "1"; }
+    Ctrl+Alt+Mod+2 { move-column-to-workspace "2"; }
+    Ctrl+Alt+Mod+3 { move-column-to-workspace "3"; }
+    Ctrl+Alt+Mod+4 { move-column-to-workspace "4"; }
+    Ctrl+Alt+Mod+5 { move-column-to-workspace "5"; }
+    Ctrl+Alt+Mod+6 { move-column-to-workspace "6"; }
+    Ctrl+Alt+Mod+7 { move-column-to-workspace "7"; }
+    Ctrl+Alt+Mod+8 { move-column-to-workspace "8"; }
+    Ctrl+Alt+Mod+9 { move-column-to-workspace "9"; }
     
-    Mod+Backslash { focus-workspace-previous; }
+    Ctrl+Alt+Backslash { focus-workspace-previous; }
 
 
 
