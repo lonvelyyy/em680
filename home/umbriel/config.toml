@@ -129,14 +129,14 @@ blur_optimized = false
 "Ctrl+Alt+Shift+Mod+1" = "window-move-up"
 "Ctrl+Alt+Shift+Mod+0" = "window-move-down"
 
-# Output focus & column-to-output moves
+# Column first/last & tab group navigation
 "Ctrl+Alt+BracketLeft" = "column-focus-first"
-"Ctrl+Alt+BracketRight" = "output-focus-down"
-"Ctrl+Alt+Shift+Equal" = "output-focus-up"
+"Ctrl+Alt+BracketRight" = "column-focus-tab-next"
+"Ctrl+Alt+Shift+Equal" = "column-focus-tab-previous"
 "Ctrl+Alt+Shift+Grave" = "column-focus-last"
 "Ctrl+Alt+Mod+BracketLeft" = "column-move-to-first"
-"Ctrl+Alt+Mod+BracketRight" = "column-move-to-output-down"
-"Ctrl+Alt+Shift+Mod+Equal" = "column-move-to-output-up"
+"Ctrl+Alt+Mod+BracketRight" = "column-move-tab-next"
+"Ctrl+Alt+Shift+Mod+Equal" = "column-move-tab-previous"
 "Ctrl+Alt+Shift+Mod+Grave" = "column-move-to-last"
 
 # Floating
