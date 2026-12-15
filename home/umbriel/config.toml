@@ -148,6 +148,7 @@ blur_optimized = false
 "Ctrl+Alt+Slash" = "window-cycle-primary-extent"
 "Ctrl+Alt+Mod+Slash" = { action = "window-toggle-maximize", repeat = false }
 "Ctrl+Alt+Shift+Backslash" = "window-cycle-secondary-extent"
+"Ctrl+Alt+Shift+Mod+Backslash" = { action = "spawn umbriel-equalize-column-heights", repeat = false }
 
 # Column consume/expel & workspace-to-output moves
 "Ctrl+Alt+Shift+BracketLeft" = { action = "window-close", repeat = false }

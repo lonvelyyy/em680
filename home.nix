@@ -182,5 +182,59 @@
         fi
       '';
     })
+    (writeShellApplication {
+      name = "umbriel-equalize-column-heights";
+      runtimeInputs = [ jq ];
+      text = ''
+        focused_json="$(umbriel focused-window --json 2>/dev/null)" || exit 0
+
+        IFS=$'\t' read -r orig_id col floating ws sp < <(
+          jq -r '[.id // "", (.column // -1 | tostring), (.floating // false | tostring), .workspace // "", .scratchpad // ""] | @tsv' <<< "$focused_json"
+        ) || exit 0
+
+        if [ -z "''${orig_id:-}" ] || [ "$floating" = "true" ] || [ "$col" -lt 0 ]; then
+          exit 0
+        fi
+
+        windows_json="$(umbriel windows --json)"
+        mapfile -t unit_ids < <(
+          jq -r --arg ws "$ws" --arg sp "$sp" --argjson col "$col" '
+            [
+              .[]
+              | select(
+                  (.workspace // "") == $ws
+                  and (.scratchpad // "") == $sp
+                  and (.floating // false) == false
+                  and (.column // -1) == $col
+                  and (.tab_hidden // false) == false
+                  and ((.id // "") != "")
+                )
+            ]
+            | sort_by(.row // 0)
+            | .[].id
+          ' <<< "$windows_json"
+        )
+
+        n="''${#unit_ids[@]}"
+        if [ "$n" -eq 0 ]; then
+          exit 0
+        fi
+
+        frac="$(jq -nr --argjson n "$n" '([1 / $n, 0.1] | max)')"
+        passes=1
+        if [ "$n" -ge 3 ]; then
+          passes=3
+        fi
+
+        for ((p = 0; p < passes; p++)); do
+          for wid in "''${unit_ids[@]}"; do
+            umbriel msg window-focus "$wid" >/dev/null
+            umbriel msg window-set-secondary-extent "$frac" >/dev/null
+          done
+        done
+
+        umbriel msg window-focus "$orig_id" >/dev/null
+      '';
+    })
   ];
 }
