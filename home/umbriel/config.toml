@@ -140,7 +140,7 @@ blur_optimized = false
 # Applications & overview
 "Ctrl+Alt+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 "Ctrl+Alt+Shift+Escape" = { action = "spawn kitty", repeat = false }
-"Ctrl+Alt+Escape" = { action = "overview-toggle", repeat = false }
+"Ctrl+Alt+Escape" = { action = "overview-toggle spread", repeat = false }
 
 # Window state & sizing
 "Ctrl+Alt+Minus" = { action = "window-toggle-windowed-fullscreen", repeat = false }
