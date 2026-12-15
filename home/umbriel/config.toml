@@ -35,6 +35,42 @@ softness = 30
 offset_x = 0
 offset_y = 5
 
+# Outputs: use global workspace mode across common HDMI and DP ports
+[output.HDMI-A-1]
+workspaces = "global"
+
+[output.HDMI-A-2]
+workspaces = "global"
+
+[output.HDMI-A-3]
+workspaces = "global"
+
+[output.HDMI-A-4]
+workspaces = "global"
+
+[output.DP-1]
+workspaces = "global"
+
+[output.DP-2]
+workspaces = "global"
+
+[output.DP-3]
+workspaces = "global"
+
+[output.DP-4]
+workspaces = "global"
+
+[output.DP-5]
+workspaces = "global"
+
+[output.DP-6]
+workspaces = "global"
+
+[output.DP-7]
+workspaces = "global"
+
+[output.DP-8]
+workspaces = "global"
 [[workspace]]
 name = "1"
 
