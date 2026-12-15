@@ -135,5 +135,36 @@
         done
       '';
     })
+    (writeShellApplication {
+      name = "umbriel-move-column-to-last-workspace";
+      runtimeInputs = [ jq ];
+      text = ''
+        workspaces_json="$(umbriel workspaces --json)"
+
+        focused_output="$(
+          jq -r '([.[] | select(.focused == true) | .output][0]) // empty' <<< "$workspaces_json"
+        )"
+        if [ -z "$focused_output" ]; then
+          exit 0
+        fi
+
+        IFS=$'\t' read -r target_named target_name target_index < <(
+          jq -r --arg out "$focused_output" '
+            ([.[] | select(.output == $out and .previous == true)][0]) as $ws
+            | if $ws == null then empty else "\($ws.named)\t\($ws.name)\t\($ws.index)" end
+          ' <<< "$workspaces_json"
+        ) || exit 0
+
+        if [ -z "''${target_named:-}" ]; then
+          exit 0
+        fi
+
+        if [ "$target_named" = "true" ]; then
+          umbriel msg column-move-to-workspace "$target_name" >/dev/null
+        else
+          umbriel msg column-move-to-workspace --index "$target_index" --output "$focused_output" >/dev/null
+        fi
+      '';
+    })
   ];
 }

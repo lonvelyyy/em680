@@ -209,6 +209,7 @@ blur_optimized = false
 "Ctrl+Alt+Mod+9" = "column-move-to-workspace 9"
 
 "Ctrl+Alt+Backslash" = "workspace-focus-last"
+"Ctrl+Alt+Mod+Backslash" = { action = "spawn umbriel-move-column-to-last-workspace", repeat = false }
 
 # Scratchpad (special workspace)
 "Ctrl+Alt+Grave" = "scratchpad-toggle 0"
