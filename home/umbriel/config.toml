@@ -103,7 +103,7 @@ blur_optimized = false
 "Ctrl+Alt+Escape" = { action = "overview-toggle", repeat = false }
 
 # Window state & sizing
-"Ctrl+Alt+Minus" = { action = "window-close", repeat = false }
+"Ctrl+Alt+Minus" = { action = "window-toggle-windowed-fullscreen", repeat = false }
 "Ctrl+Alt+Mod+Minus" = { action = "window-toggle-fullscreen", repeat = false }
 "Ctrl+Alt+Slash" = "window-cycle-primary-extent"
 "Ctrl+Alt+Mod+Slash" = { action = "window-toggle-maximize", repeat = false }
@@ -111,11 +111,11 @@ blur_optimized = false
 "Ctrl+Alt+Shift+Mod+Backslash" = { action = "column-toggle-tabbed", repeat = false }
 
 # Column consume/expel & workspace-to-output moves
-"Ctrl+Alt+Shift+BracketLeft" = "window-consume-from-right"
+"Ctrl+Alt+Shift+BracketLeft" = { action = "window-close", repeat = false }
 "Ctrl+Alt+Shift+BracketRight" = "window-consume-or-expel-left"
 "Ctrl+Alt+Shift+8" = "window-consume-or-expel-right"
 "Ctrl+Alt+Shift+7" = "window-consume-or-expel-right"
-"Ctrl+Alt+Shift+Mod+BracketLeft" = "workspace-move-to-output-left"
+"Ctrl+Alt+Shift+Mod+BracketLeft" = { action = "window-kill", repeat = false }
 "Ctrl+Alt+Shift+Mod+BracketRight" = "workspace-move-to-output-down"
 "Ctrl+Alt+Shift+Mod+8" = "workspace-move-to-output-up"
 "Ctrl+Alt+Shift+Mod+7" = "workspace-move-to-output-right"
