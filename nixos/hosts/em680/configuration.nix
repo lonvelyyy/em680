@@ -122,6 +122,11 @@
     '';
   };
 
+  services.displayManager.noctalia-greeter = {
+    enable = true;
+    passwordless-sync-users = [ "lonvelyyy" ];
+  };
+
   services.greetd = {
     enable = true;
 
@@ -130,10 +135,7 @@
         command = "${config.programs.umbriel.package}/bin/start-umbriel";
         user = "lonvelyyy";
       };
-      default_session = {
-        command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd ${config.programs.umbriel.package}/bin/start-umbriel";
-        user = "greeter";
-      };
+      default_session.user = "greeter";
     };
   };
 
