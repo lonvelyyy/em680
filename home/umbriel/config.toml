@@ -152,7 +152,7 @@ blur_optimized = false
 "Ctrl+Alt+Shift+7" = { action = "column-toggle-tabbed", repeat = false }
 "Ctrl+Alt+Shift+Mod+BracketLeft" = { action = "window-kill", repeat = false }
 "Ctrl+Alt+Shift+Mod+BracketRight" = { action = "spawn umbriel-move-workspaces-next 1 2 3", repeat = false }
-"Ctrl+Alt+Shift+Mod+8" = "workspace-move-to-output-up"
+"Ctrl+Alt+Shift+Mod+8" = { action = "spawn umbriel-move-workspaces-next 4 5 6", repeat = false }
 "Ctrl+Alt+Shift+Mod+7" = "workspace-move-to-output-right"
 
 # Window/column focus & movement
