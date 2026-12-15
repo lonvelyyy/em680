@@ -206,6 +206,9 @@ blur_optimized = false
 
 "Ctrl+Alt+Backslash" = "workspace-focus-last"
 
+# Scratchpad (special workspace)
+"Ctrl+Alt+Grave" = "scratchpad-toggle"
+
 # Media & brightness (via Noctalia IPC for OSD support, allowed when locked)
 "XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
 "XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
