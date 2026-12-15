@@ -42,6 +42,14 @@
     allowedUDPPorts = [ 47998 47999 48000 48002 48010 ];
   };
 
+  services.openssh = {
+    enable = true;
+    settings = {
+      PermitRootLogin = "no";
+      PasswordAuthentication = true;
+    };
+  };
+
   programs.umbriel.enable = true;
 
   home-manager.users.lonvelyyy = {
