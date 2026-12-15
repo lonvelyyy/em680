@@ -130,14 +130,14 @@ blur_optimized = false
 "Ctrl+Alt+Shift+Mod+0" = "window-move-down"
 
 # Output focus & column-to-output moves
-"Ctrl+Alt+BracketLeft" = "output-focus-left"
+"Ctrl+Alt+BracketLeft" = "column-focus-first"
 "Ctrl+Alt+BracketRight" = "output-focus-down"
 "Ctrl+Alt+Shift+Equal" = "output-focus-up"
-"Ctrl+Alt+Shift+Grave" = "output-focus-right"
-"Ctrl+Alt+Mod+BracketLeft" = "column-move-to-output-left"
+"Ctrl+Alt+Shift+Grave" = "column-focus-last"
+"Ctrl+Alt+Mod+BracketLeft" = "column-move-to-first"
 "Ctrl+Alt+Mod+BracketRight" = "column-move-to-output-down"
 "Ctrl+Alt+Shift+Mod+Equal" = "column-move-to-output-up"
-"Ctrl+Alt+Shift+Mod+Grave" = "column-move-to-output-right"
+"Ctrl+Alt+Shift+Mod+Grave" = "column-move-to-last"
 
 # Floating
 "Ctrl+Alt+Shift+Slash" = { action = "window-toggle-floating", repeat = false }
