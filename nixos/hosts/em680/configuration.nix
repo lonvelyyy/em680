@@ -42,7 +42,7 @@
     allowedUDPPorts = [ 47998 47999 48000 48002 48010 ];
   };
 
-  programs.niri.enable = true;
+  programs.umbriel.enable = true;
 
   home-manager.users.lonvelyyy = {
     home.packages = with pkgs; [
@@ -127,17 +127,15 @@
 
     settings = {
       initial_session = {
-        command = "${config.programs.niri.package}/bin/niri-session";
+        command = "${config.programs.umbriel.package}/bin/start-umbriel";
         user = "lonvelyyy";
       };
       default_session = {
-        command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd ${config.programs.niri.package}/bin/niri-session";
+        command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd ${config.programs.umbriel.package}/bin/start-umbriel";
         user = "greeter";
       };
     };
   };
-
-  systemd.user.services.niri.enableDefaultPath = false;
 
   users.users."lonvelyyy" = {
     isNormalUser = true;
@@ -158,5 +156,5 @@
     }
   ];
 
-  system.stateVersion = "26.05"; 
+  system.stateVersion = "26.05";
 }

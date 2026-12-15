@@ -6,7 +6,7 @@
 
   home.stateVersion = "26.05";
 
-  programs.noctalia.enable = true;  
+  programs.noctalia.enable = true;
   programs.noctalia.systemd.enable = true;
   programs.noctalia.settings.shell.polkit_agent = true;
   programs.noctalia.settings.hooks.theme_mode_changed = ''
@@ -16,7 +16,7 @@
   '';
   programs.noctalia.settings.theme.templates = {
     enable_builtin_templates = true;
-    builtin_ids = [ "niri" ];
+    builtin_ids = [ "umbriel" ];
   };
 
   i18n.inputMethod = {
@@ -62,7 +62,7 @@
     };
   };
 
-  xdg.configFile."niri/config.kdl".source = ./home/niri/config.kdl;
+  xdg.configFile."umbriel/config.toml".source = ./home/umbriel/config.toml;
 
   programs.kitty = {
     enable = true;
@@ -82,7 +82,6 @@
     yazi
     glib
     adw-gtk3
-    xwayland-satellite
     unstable.qq
     unstable.wechat
     unstable.codex

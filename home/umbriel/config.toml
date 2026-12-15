@@ -1,0 +1,182 @@
+# Umbriel configuration migrated from Niri (em680)
+# Validate on NixOS with: umbriel config validate
+
+[include.optional]
+files = ["~/.config/umbriel/noctalia.toml"]
+
+[general]
+show_cheatsheet = false
+
+[input.keyboard]
+numlock_toggle = true
+
+[input.touchpad]
+tap = true
+natural_scroll = true
+
+[layout]
+mode = "scrolling"
+gap = 16
+extent_presets = [0.33333, 0.5, 0.66667]
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+center_focused = "never"
+
+[appearance]
+border_width = 4
+
+[appearance.blur]
+radius = 3
+
+[appearance.shadow]
+enabled = true
+softness = 30
+offset_x = 0
+offset_y = 5
+
+[[workspace]]
+name = "1"
+
+[[workspace]]
+name = "2"
+
+[[workspace]]
+name = "3"
+
+[[workspace]]
+name = "4"
+
+[[workspace]]
+name = "5"
+
+[[workspace]]
+name = "6"
+
+[[workspace]]
+name = "7"
+
+[[workspace]]
+name = "8"
+
+[[workspace]]
+name = "9"
+
+[[window_rule]]
+blur = true
+
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.Noctalia$"
+default_floating = true
+default_floating_size_px = { width = 1020, height = 900 }
+
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 600 }
+
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.UmbrielShortcuts$"
+default_floating = true
+default_floating_size_px = { width = 940, height = 640 }
+
+[[window_rule]]
+match.title = "^(Picture-in-Picture|Picture in picture)$"
+default_floating = true
+default_maximize = false
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+
+[[layer_rule]]
+match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$"
+blur = true
+blur_ignore_alpha = 0.4
+blur_popups = true
+
+[[layer_rule]]
+match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$"
+blur_optimized = false
+
+[keybinds]
+# Applications & overview
+"Ctrl+Alt+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Ctrl+Alt+Shift+Escape" = { action = "spawn kitty", repeat = false }
+"Ctrl+Alt+Escape" = { action = "overview-toggle", repeat = false }
+
+# Window state & sizing
+"Ctrl+Alt+Minus" = { action = "window-close", repeat = false }
+"Ctrl+Alt+Mod+Minus" = { action = "window-toggle-fullscreen", repeat = false }
+"Ctrl+Alt+Slash" = "window-cycle-primary-extent"
+"Ctrl+Alt+Mod+Slash" = { action = "window-toggle-maximize", repeat = false }
+"Ctrl+Alt+Shift+Backslash" = "window-cycle-secondary-extent"
+"Ctrl+Alt+Shift+Mod+Backslash" = { action = "column-toggle-tabbed", repeat = false }
+
+# Column consume/expel & workspace-to-output moves
+"Ctrl+Alt+Shift+BracketLeft" = "window-consume-from-right"
+"Ctrl+Alt+Shift+BracketRight" = "window-consume-or-expel-left"
+"Ctrl+Alt+Shift+8" = "window-consume-or-expel-right"
+"Ctrl+Alt+Shift+7" = "window-consume-or-expel-right"
+"Ctrl+Alt+Shift+Mod+BracketLeft" = "workspace-move-to-output-left"
+"Ctrl+Alt+Shift+Mod+BracketRight" = "workspace-move-to-output-down"
+"Ctrl+Alt+Shift+Mod+8" = "workspace-move-to-output-up"
+"Ctrl+Alt+Shift+Mod+7" = "workspace-move-to-output-right"
+
+# Window/column focus & movement
+"Ctrl+Alt+Shift+9" = "window-focus-left"
+"Ctrl+Alt+Equal" = "window-focus-right"
+"Ctrl+Alt+Shift+0" = "window-focus-down"
+"Ctrl+Alt+Shift+1" = "window-focus-up"
+"Ctrl+Alt+Shift+Mod+9" = "column-move-left"
+"Ctrl+Alt+Mod+Equal" = "column-move-right"
+"Ctrl+Alt+Shift+Mod+1" = "window-move-up"
+"Ctrl+Alt+Shift+Mod+0" = "window-move-down"
+
+# Output focus & column-to-output moves
+"Ctrl+Alt+BracketLeft" = "output-focus-left"
+"Ctrl+Alt+BracketRight" = "output-focus-down"
+"Ctrl+Alt+Shift+Equal" = "output-focus-up"
+"Ctrl+Alt+Shift+Grave" = "output-focus-right"
+"Ctrl+Alt+Mod+BracketLeft" = "column-move-to-output-left"
+"Ctrl+Alt+Mod+BracketRight" = "column-move-to-output-down"
+"Ctrl+Alt+Shift+Mod+Equal" = "column-move-to-output-up"
+"Ctrl+Alt+Shift+Mod+Grave" = "column-move-to-output-right"
+
+# Floating
+"Ctrl+Alt+Shift+Slash" = { action = "window-toggle-floating", repeat = false }
+"Ctrl+Alt+Shift+Mod+Slash" = { action = "window-focus-switch-floating", repeat = false }
+
+# Screenshots (via Noctalia IPC)
+"Ctrl+Alt+Shift+4" = { action = "spawn noctalia msg screenshot-window", repeat = false }
+"Ctrl+Alt+Shift+3" = { action = "spawn noctalia msg screenshot-region", repeat = false }
+"Ctrl+Alt+Shift+2" = { action = "spawn noctalia msg screenshot-fullscreen", repeat = false }
+
+# Named workspaces 1..9
+"Ctrl+Alt+1" = "workspace-switch 1"
+"Ctrl+Alt+2" = "workspace-switch 2"
+"Ctrl+Alt+3" = "workspace-switch 3"
+"Ctrl+Alt+4" = "workspace-switch 4"
+"Ctrl+Alt+5" = "workspace-switch 5"
+"Ctrl+Alt+6" = "workspace-switch 6"
+"Ctrl+Alt+7" = "workspace-switch 7"
+"Ctrl+Alt+8" = "workspace-switch 8"
+"Ctrl+Alt+9" = "workspace-switch 9"
+"Ctrl+Alt+Mod+1" = "column-move-to-workspace 1"
+"Ctrl+Alt+Mod+2" = "column-move-to-workspace 2"
+"Ctrl+Alt+Mod+3" = "column-move-to-workspace 3"
+"Ctrl+Alt+Mod+4" = "column-move-to-workspace 4"
+"Ctrl+Alt+Mod+5" = "column-move-to-workspace 5"
+"Ctrl+Alt+Mod+6" = "column-move-to-workspace 6"
+"Ctrl+Alt+Mod+7" = "column-move-to-workspace 7"
+"Ctrl+Alt+Mod+8" = "column-move-to-workspace 8"
+"Ctrl+Alt+Mod+9" = "column-move-to-workspace 9"
+
+"Ctrl+Alt+Backslash" = "workspace-focus-last"
+
+# Media & brightness (via Noctalia IPC for OSD support, allowed when locked)
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+"XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+"XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }
+"XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }

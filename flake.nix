@@ -9,6 +9,7 @@
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    umbriel.url = "github:noctalia-dev/umbriel/cachix";
     noctalia.url = "github:noctalia-dev/noctalia";
     noctalia-plugins = {
       url = "github:noctalia-dev/official-plugins/bf5b3587049d9d6411daa67505804741ae33fb0a";
@@ -20,7 +21,7 @@
     };
   };
 
-  outputs = inputs@{ nixpkgs, home-manager, noctalia, ... }: {
+  outputs = inputs@{ nixpkgs, home-manager, noctalia, umbriel, ... }: {
     nixosConfigurations = nixpkgs.lib.genAttrs [ "em680" ] (host: nixpkgs.lib.nixosSystem {
       specialArgs = {
         inherit (inputs) noctalia-plugins;
@@ -30,6 +31,7 @@
         ./nixos/common.nix
         ./nixos/hosts/${host}/configuration.nix
 
+        umbriel.nixosModules.default
         home-manager.nixosModules.home-manager
 
         {
