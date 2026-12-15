@@ -114,7 +114,7 @@ blur_optimized = false
 "Ctrl+Alt+Shift+BracketLeft" = { action = "window-close", repeat = false }
 "Ctrl+Alt+Shift+BracketRight" = "window-consume-or-expel-left"
 "Ctrl+Alt+Shift+8" = "window-consume-or-expel-right"
-"Ctrl+Alt+Shift+7" = "column-focus-tab-next"
+"Ctrl+Alt+Shift+7" = { action = "column-toggle-tabbed", repeat = false }
 "Ctrl+Alt+Shift+Mod+BracketLeft" = { action = "window-kill", repeat = false }
 "Ctrl+Alt+Shift+Mod+BracketRight" = "workspace-move-to-output-down"
 "Ctrl+Alt+Shift+Mod+8" = "workspace-move-to-output-up"
