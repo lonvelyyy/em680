@@ -182,6 +182,7 @@ blur_optimized = false
 # Floating
 "Ctrl+Alt+Shift+Slash" = { action = "window-toggle-floating", repeat = false }
 "Ctrl+Alt+Shift+Mod+Slash" = { action = "window-focus-switch-floating", repeat = false }
+"Ctrl+Alt+Shift+6" = { action = "workspace-set-layout toggle scrolling stacking", repeat = false }
 
 # Screenshots (via Noctalia IPC)
 "Ctrl+Alt+Shift+4" = { action = "spawn noctalia msg screenshot-window", repeat = false }
