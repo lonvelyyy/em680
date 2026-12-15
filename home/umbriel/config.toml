@@ -98,6 +98,10 @@ name = "8"
 [[workspace]]
 name = "9"
 
+[[scratchpad]]
+name = "0"
+layout.mode = "scrolling"
+
 [[window_rule]]
 blur = true
 
@@ -207,8 +211,8 @@ blur_optimized = false
 "Ctrl+Alt+Backslash" = "workspace-focus-last"
 
 # Scratchpad (special workspace)
-"Ctrl+Alt+Grave" = "scratchpad-toggle"
-"Ctrl+Alt+Mod+Grave" = { action = "window-toggle-scratchpad", repeat = false }
+"Ctrl+Alt+Grave" = "scratchpad-toggle 0"
+"Ctrl+Alt+Mod+Grave" = { action = "window-toggle-scratchpad 0", repeat = false }
 
 # Media & brightness (via Noctalia IPC for OSD support, allowed when locked)
 "XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
