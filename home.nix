@@ -87,5 +87,53 @@
     unstable.codex
     unstable.pi-coding-agent
     magpie
+    (writeShellApplication {
+      name = "umbriel-move-workspaces-next";
+      runtimeInputs = [ jq ];
+      text = ''
+        if [ "$#" -eq 0 ]; then
+          exit 0
+        fi
+
+        outputs_json="$(umbriel outputs --json)"
+        mapfile -t enabled_outputs < <(
+          jq -r '[.[] | select(.enabled == true) | .name] | .[]' <<< "$outputs_json"
+        )
+
+        count="''${#enabled_outputs[@]}"
+        if [ "$count" -lt 2 ]; then
+          exit 0
+        fi
+
+        workspaces_json="$(umbriel workspaces --json)"
+        current_output="$(
+          jq -r --arg name "$1" '([.[] | select(.name == $name) | .output][0]) // empty' <<< "$workspaces_json"
+        )"
+
+        if [ -z "$current_output" ]; then
+          current_output="$(
+            jq -r '([.[] | select(.focused == true) | .output][0]) // empty' <<< "$outputs_json"
+          )"
+        fi
+
+        next_idx=0
+        for i in "''${!enabled_outputs[@]}"; do
+          if [ "''${enabled_outputs[$i]}" = "$current_output" ]; then
+            next_idx=$(( (i + 1) % count ))
+            break
+          fi
+        done
+        target_output="''${enabled_outputs[$next_idx]}"
+
+        for ws in "$@"; do
+          ws_output="$(
+            jq -r --arg name "$ws" '([.[] | select(.name == $name) | .output][0]) // empty' <<< "$workspaces_json"
+          )"
+          if [ -n "$ws_output" ] && [ "$ws_output" != "$target_output" ]; then
+            umbriel msg workspace-move-to-output "$target_output" "$ws" >/dev/null
+          fi
+        done
+      '';
+    })
   ];
 }
