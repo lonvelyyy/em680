@@ -188,9 +188,14 @@
       text = ''
         focused_json="$(umbriel focused-window --json 2>/dev/null)" || exit 0
 
-        IFS=$'\t' read -r orig_id col floating ws sp < <(
-          jq -r '[.id // "", (.column // -1 | tostring), (.floating // false | tostring), .workspace // "", .scratchpad // ""] | @tsv' <<< "$focused_json"
-        ) || exit 0
+        mapfile -t fields < <(
+          jq -r '(.id // ""), (.column // -1), (.floating // false), (.workspace // ""), (.scratchpad // "")' <<< "$focused_json"
+        )
+        orig_id="''${fields[0]:-}"
+        col="''${fields[1]:--1}"
+        floating="''${fields[2]:-false}"
+        ws="''${fields[3]:-}"
+        sp="''${fields[4]:-}"
 
         if [ -z "''${orig_id:-}" ] || [ "$floating" = "true" ] || [ "$col" -lt 0 ]; then
           exit 0
