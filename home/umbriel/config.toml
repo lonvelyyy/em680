@@ -138,7 +138,7 @@ blur_optimized = false
 
 [keybinds]
 # Applications & overview
-"Ctrl+Alt+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Mod+Delete" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 "Ctrl+Alt+Shift+Escape" = { action = "spawn kitty", repeat = false }
 "Ctrl+Alt+Escape" = { action = "overview-toggle spread", repeat = false }
 
