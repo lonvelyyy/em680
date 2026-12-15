@@ -112,7 +112,7 @@
 
         if [ -z "$current_output" ]; then
           current_output="$(
-            jq -r '([.[] | select(.focused == true) | .output][0]) // empty' <<< "$outputs_json"
+            jq -r '([.[] | select(.focused == true) | .name][0]) // empty' <<< "$outputs_json"
           )"
         fi
 
