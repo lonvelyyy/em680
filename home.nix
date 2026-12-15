@@ -16,7 +16,7 @@
   '';
   programs.noctalia.settings.theme.templates = {
     enable_builtin_templates = true;
-    builtin_ids = [ "umbriel" ];
+    builtin_ids = [ "umbriel" "luciole" ];
   };
 
   i18n.inputMethod = {
@@ -59,6 +59,7 @@
       "text/html" = "vivaldi-stable.desktop";
       "x-scheme-handler/http" = "vivaldi-stable.desktop";
       "x-scheme-handler/https" = "vivaldi-stable.desktop";
+      "inode/directory" = "dev.noctalia.luciole.desktop";
     };
   };
 
@@ -71,13 +72,14 @@
     '';
   };
 
+  programs.luciole.enable = true;
+
   programs.obsidian = {
     enable = true;
   };
 
   home.packages = with pkgs; [
     vivaldi
-    nemo
     neovim
     yazi
     glib

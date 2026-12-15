@@ -10,6 +10,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     umbriel.url = "github:noctalia-dev/umbriel/cachix";
+    luciole.url = "github:noctalia-dev/luciole/cachix";
     noctalia.url = "github:noctalia-dev/noctalia";
     noctalia-plugins = {
       url = "github:noctalia-dev/official-plugins/bf5b3587049d9d6411daa67505804741ae33fb0a";
@@ -21,7 +22,7 @@
     };
   };
 
-  outputs = inputs@{ nixpkgs, home-manager, noctalia, umbriel, ... }: {
+  outputs = inputs@{ nixpkgs, home-manager, noctalia, umbriel, luciole, ... }: {
     nixosConfigurations = nixpkgs.lib.genAttrs [ "em680" ] (host: nixpkgs.lib.nixosSystem {
       specialArgs = {
         inherit (inputs) noctalia-plugins;
@@ -49,6 +50,7 @@
 
           home-manager.sharedModules = [
             noctalia.homeModules.default
+            luciole.homeModules.default
           ];
 
           home-manager.users.lonvelyyy = import ./home.nix;
