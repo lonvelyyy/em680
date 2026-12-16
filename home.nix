@@ -65,6 +65,20 @@
 
   xdg.configFile."umbriel/config.toml".source = ./home/umbriel/config.toml;
 
+  # Ensure Sunshine uses wlr-screencopy under Umbriel instead of blocking on xdg-desktop-portal-umbriel,
+  # while keeping sunshine.conf writable for the Sunshine Web UI.
+  home.activation.ensureSunshineWlrCapture = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ -z "''${DRY_RUN:-}" ]; then
+      sunshine_conf="$HOME/.config/sunshine/sunshine.conf"
+      if [ ! -f "$sunshine_conf" ]; then
+        ${pkgs.coreutils}/bin/mkdir -p "$HOME/.config/sunshine"
+        printf 'capture = wlr\n' > "$sunshine_conf"
+      elif ! ${pkgs.gnugrep}/bin/grep -Eq '^[[:space:]]*capture[[:space:]]*=' "$sunshine_conf"; then
+        printf '\ncapture = wlr\n' >> "$sunshine_conf"
+      fi
+    fi
+  '';
+
   programs.kitty = {
     enable = true;
     extraConfig = ''
