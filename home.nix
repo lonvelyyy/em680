@@ -155,11 +155,6 @@
       name = "umbriel-move-column-to-last-workspace";
       runtimeInputs = [ jq ];
       text = ''
-        scratchpad_name=""
-        if focused_win_json="$(umbriel focused-window --json 2>/dev/null)"; then
-          scratchpad_name="$(jq -r '.scratchpad // empty' <<< "$focused_win_json" 2>/dev/null || true)"
-        fi
-
         workspaces_json="$(umbriel workspaces --json)"
 
         focused_output="$(
@@ -169,21 +164,12 @@
           exit 0
         fi
 
-        if [ -n "$scratchpad_name" ]; then
-          IFS=$'\t' read -r target_named target_name target_index < <(
-            jq -r --arg out "$focused_output" '
-              ([.[] | select(.output == $out and .active == true)][0]) as $ws
-              | if $ws == null then empty else "\($ws.named)\t\($ws.name)\t\($ws.index)" end
-            ' <<< "$workspaces_json"
-          ) || exit 0
-        else
-          IFS=$'\t' read -r target_named target_name target_index < <(
-            jq -r --arg out "$focused_output" '
-              ([.[] | select(.output == $out and .previous == true)][0]) as $ws
-              | if $ws == null then empty else "\($ws.named)\t\($ws.name)\t\($ws.index)" end
-            ' <<< "$workspaces_json"
-          ) || exit 0
-        fi
+        IFS=$'\t' read -r target_named target_name target_index < <(
+          jq -r --arg out "$focused_output" '
+            ([.[] | select(.output == $out and .previous == true)][0]) as $ws
+            | if $ws == null then empty else "\($ws.named)\t\($ws.name)\t\($ws.index)" end
+          ' <<< "$workspaces_json"
+        ) || exit 0
 
         if [ -z "''${target_named:-}" ]; then
           exit 0
