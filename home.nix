@@ -183,6 +183,43 @@
       '';
     })
     (writeShellApplication {
+      name = "umbriel-toggle-scratchpad";
+      runtimeInputs = [ jq ];
+      text = ''
+        pad="''${1:-0}"
+
+        focused_win_json="$(umbriel focused-window --json 2>/dev/null)" || exit 0
+        cur_pad="$(jq -r '.scratchpad // empty' <<< "$focused_win_json" 2>/dev/null || true)"
+
+        if [ "$cur_pad" != "$pad" ]; then
+          umbriel msg window-move-to-scratchpad "$pad" >/dev/null
+          exit 0
+        fi
+
+        workspaces_json="$(umbriel workspaces --json)"
+        mapfile -t ws < <(
+          jq -r '
+            ([.[] | select(.focused == true)][0]) as $ws
+            | if $ws == null then empty else ($ws.named | tostring), ($ws.name // ""), ($ws.index | tostring), ($ws.output // "") end
+          ' <<< "$workspaces_json"
+        )
+        if [ "''${#ws[@]}" -lt 4 ]; then
+          exit 0
+        fi
+
+        target_named="''${ws[0]}"
+        target_name="''${ws[1]}"
+        target_index="''${ws[2]}"
+        target_output="''${ws[3]}"
+
+        if [ "$target_named" = "true" ]; then
+          umbriel msg window-move-to-workspace "$target_name" >/dev/null
+        else
+          umbriel msg window-move-to-workspace --index "$target_index" --output "$target_output" >/dev/null
+        fi
+      '';
+    })
+    (writeShellApplication {
       name = "umbriel-equalize-column-heights";
       runtimeInputs = [ jq ];
       text = ''

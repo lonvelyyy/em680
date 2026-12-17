@@ -215,7 +215,7 @@ blur_optimized = false
 
 # Scratchpad (special workspace)
 "Ctrl+Alt+Grave" = "scratchpad-toggle 0"
-"Ctrl+Alt+Mod+Grave" = { action = "window-toggle-scratchpad 0", repeat = false }
+"Ctrl+Alt+Mod+Grave" = { action = "spawn umbriel-toggle-scratchpad 0", repeat = false }
 
 # Media & brightness (via Noctalia IPC for OSD support, allowed when locked)
 "XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
