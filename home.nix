@@ -100,7 +100,6 @@
     adw-gtk3
     unstable.qq
     unstable.wechat
-    unstable.codex
     unstable.pi-coding-agent
     magpie
     (writeShellApplication {
