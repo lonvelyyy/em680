@@ -21,6 +21,7 @@
       url = "github:yetone/magpie-releases";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
   outputs = inputs@{ nixpkgs, home-manager, noctalia, umbriel, luciole, noctalia-greeter, ... }: {
@@ -48,6 +49,7 @@
               system = "x86_64-linux";
               config.allowUnfree = true;
             };
+            llm-agents = inputs.llm-agents.packages.x86_64-linux;
           };
 
           home-manager.sharedModules = [

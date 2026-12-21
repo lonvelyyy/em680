@@ -1,5 +1,21 @@
-{ config, lib, pkgs, unstable, ... }:
+{ config, lib, pkgs, unstable, llm-agents, ... }:
 
+let
+  t3code = llm-agents.t3code.override {
+    providerPackages = [ llm-agents.antigravity-cli ];
+  };
+  t3codeDesktop = pkgs.symlinkJoin {
+    name = "t3code-desktop-${t3code.version}";
+    paths = [ t3code.desktop ];
+    nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+    postBuild = ''
+      wrapProgram "$out/bin/t3code-desktop" \
+        --set-default NIXOS_OZONE_WL 1 \
+        --set T3CODE_DESKTOP_LAUNCHER_PATH "$out/bin/t3code-desktop" \
+        --add-flags "--ozone-platform-hint=auto --enable-wayland-ime --wayland-text-input-version=3"
+    '';
+  };
+in
 {
   home.username = "lonvelyyy";
   home.homeDirectory = "/home/lonvelyyy";
@@ -102,6 +118,9 @@
     unstable.wechat
     unstable.pi-coding-agent
     magpie
+    llm-agents.antigravity-cli
+    t3code
+    t3codeDesktop
     (writeShellApplication {
       name = "umbriel-move-workspaces-next";
       runtimeInputs = [ jq ];
