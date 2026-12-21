@@ -116,7 +116,7 @@ in
     adw-gtk3
     unstable.qq
     unstable.wechat
-    unstable.pi-coding-agent
+    llm-agents.pi
     magpie
     llm-agents.antigravity-cli
     t3code
