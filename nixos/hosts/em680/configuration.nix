@@ -52,6 +52,12 @@
 
   programs.umbriel.enable = true;
 
+  xdg.portal.config.umbriel = {
+    default = [ "umbriel" "gtk" ];
+    "org.freedesktop.impl.portal.FileChooser" = [ "luciole" "gtk" ];
+    "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
+  };
+
   home-manager.users.lonvelyyy = {
     home.packages = with pkgs; [
       # Viewing, playback and streaming
