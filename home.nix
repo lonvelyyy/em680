@@ -81,17 +81,25 @@ in
 
   xdg.configFile."umbriel/config.toml".source = ./home/umbriel/config.toml;
 
-  # Ensure Sunshine uses wlr-screencopy under Umbriel instead of blocking on xdg-desktop-portal-umbriel,
-  # while keeping sunshine.conf writable for the Sunshine Web UI.
+  # Ensure Sunshine uses wlr-screencopy under Umbriel and avoids Tailscale MTU 1280
+  # IPv4 fragmentation / double WAN encryption over CGNAT, while keeping sunshine.conf
+  # writable for the Sunshine Web UI.
   home.activation.ensureSunshineWlrCapture = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     if [ -z "''${DRY_RUN:-}" ]; then
       sunshine_conf="$HOME/.config/sunshine/sunshine.conf"
       if [ ! -f "$sunshine_conf" ]; then
         ${pkgs.coreutils}/bin/mkdir -p "$HOME/.config/sunshine"
-        printf 'capture = wlr\n' > "$sunshine_conf"
-      elif ! ${pkgs.gnugrep}/bin/grep -Eq '^[[:space:]]*capture[[:space:]]*=' "$sunshine_conf"; then
-        printf '\ncapture = wlr\n' >> "$sunshine_conf"
+        : > "$sunshine_conf"
+      elif [ -s "$sunshine_conf" ] && [ -n "$(${pkgs.coreutils}/bin/tail -c 1 "$sunshine_conf")" ]; then
+        printf '\n' >> "$sunshine_conf"
       fi
+      for entry in "capture=wlr" "packetsize=1184" "wan_encryption_mode=0"; do
+        key="''${entry%%=*}"
+        val="''${entry#*=}"
+        if ! ${pkgs.gnugrep}/bin/grep -Eq "^[[:space:]]*$key[[:space:]]*=" "$sunshine_conf"; then
+          printf '%s = %s\n' "$key" "$val" >> "$sunshine_conf"
+        fi
+      done
     fi
   '';
 
