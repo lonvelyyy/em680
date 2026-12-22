@@ -42,6 +42,7 @@
   nixpkgs.config.allowUnfree = true;
 
   services.gvfs.enable = true;
+  services.gnome.gnome-keyring.enable = true;
 
   environment.systemPackages = [
     pkgs.git
