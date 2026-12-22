@@ -38,7 +38,7 @@
   };
 
   networking.firewall.interfaces.wlp1s0 = {
-    allowedTCPPorts = [ 47984 47989 48010 ];
+    allowedTCPPorts = [ 3773 47984 47989 48010 ];
     allowedUDPPorts = [ 47998 47999 48000 48002 48010 ];
   };
 
