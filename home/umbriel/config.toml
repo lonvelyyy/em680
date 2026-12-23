@@ -20,7 +20,7 @@ gap = 16
 extent_presets = [0.33333, 0.5, 0.66667]
 
 [layout.scrolling]
-default_extent_fraction = 0.5
+default_extent_fraction = 0.33333
 center_focused = "never"
 
 [appearance]
@@ -101,6 +101,7 @@ name = "9"
 [[scratchpad]]
 name = "0"
 layout.mode = "scrolling"
+layout.scrolling.default_extent_fraction = 0.33333
 
 [[window_rule]]
 blur = true
