@@ -214,7 +214,14 @@ in
       yt-dlp
     ];
 
-    programs.mpv.enable = true;
+    programs.mpv = {
+      enable = true;
+      config = {
+        hwdec = "auto-safe";
+        vo = "gpu-next";
+        gpu-context = "wayland";
+      };
+    };
 
     xdg.mimeApps.defaultApplications = {
       "image/bmp" = "swayimg.desktop";

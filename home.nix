@@ -15,6 +15,15 @@ let
         --add-flags "--ozone-platform-hint=auto --enable-wayland-ime --wayland-text-input-version=3"
     '';
   };
+  vivaldiWrapped = pkgs.symlinkJoin {
+    name = "vivaldi-${pkgs.vivaldi.version}";
+    paths = [ pkgs.vivaldi ];
+    nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+    postBuild = ''
+      wrapProgram "$out/bin/vivaldi" \
+        --add-flags "--enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiIgnoreDriverChecks --ignore-gpu-blocklist"
+    '';
+  };
 in
 {
   home.username = "lonvelyyy";
@@ -118,7 +127,7 @@ in
   };
 
   home.packages = with pkgs; [
-    vivaldi
+    vivaldiWrapped
     neovim
     yazi
     glib
