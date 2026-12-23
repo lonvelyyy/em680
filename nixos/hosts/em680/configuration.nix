@@ -1,4 +1,4 @@
-{ config, pkgs, noctalia-plugins, ... }:
+{ config, lib, pkgs, noctalia-plugins, ... }:
 
 {
   imports = [ ./hardware-configuration.nix ];
@@ -30,12 +30,32 @@
 
   hardware.bluetooth.enable = true;
 
+  # Keep Intel Wi-Fi active while powered to avoid 20-30 ms streaming latency spikes.
+  networking.networkmanager.wifi.powersave = false;
+  boot.extraModprobeConfig = ''
+    options iwlwifi power_save=0
+    options iwlmvm power_scheme=1
+  '';
+
   services.sunshine = {
     enable = true;
     autoStart = true;
     capSysAdmin = true;
     openFirewall = false;
   };
+
+  # Grant Sunshine CAP_SYS_NICE (EGL high-priority context) and allow negative nice
+  # values via RLIMIT_NICE so thread priority elevation still works after cap drop.
+  security.wrappers.sunshine.capabilities = lib.mkForce "cap_sys_admin,cap_sys_nice+p";
+  security.pam.loginLimits = [
+    {
+      domain = "lonvelyyy";
+      type = "-";
+      item = "nice";
+      value = "-20";
+    }
+  ];
+  systemd.services."user@".serviceConfig.LimitNICE = -20;
 
   networking.firewall.interfaces.wlp1s0 = {
     allowedTCPPorts = [ 3773 47984 47989 48010 ];
