@@ -151,6 +151,10 @@ in
     };
   };
 
+  # Grant PipeWire real-time SCHED_RR priority via rtkit so streaming audio
+  # is not preempted by browser decoding or Sunshine shader threads.
+  security.rtkit.enable = true;
+
   services.sunshine = {
 
     enable = true;
