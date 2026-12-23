@@ -1,6 +1,92 @@
 { config, lib, pkgs, noctalia-plugins, ... }:
 
+let
+  em680Power = pkgs.writeShellApplication {
+    name = "em680-power";
+    runtimeInputs = [ pkgs.ryzenadj pkgs.coreutils pkgs.gawk ];
+    text = ''
+      STATE_FILE="/run/em680-power.profile"
+      BOOST_FILE="/sys/devices/system/cpu/cpufreq/boost"
+
+      find_hwmon() {
+        local target="$1"
+        for d in /sys/class/hwmon/hwmon*; do
+          if [ -r "$d/name" ] && [ "$(cat "$d/name")" = "$target" ]; then
+            printf '%s\n' "$d"
+            return 0
+          fi
+        done
+        return 1
+      }
+
+      show_status() {
+        local profile="unknown (BIOS default)"
+        [ -r "$STATE_FILE" ] && profile="$(cat "$STATE_FILE")"
+        local boost="?"
+        [ -r "$BOOST_FILE" ] && boost="$(cat "$BOOST_FILE")"
+        local ppt="?"
+        local amd_hwmon=""
+        if amd_hwmon="$(find_hwmon amdgpu)" && [ -r "$amd_hwmon/power1_input" ]; then
+          ppt="$(awk '{printf "%.2f W", $1/1000000}' "$amd_hwmon/power1_input")"
+        fi
+        local tcpu="?"
+        local cpu_hwmon=""
+        if cpu_hwmon="$(find_hwmon k10temp)" && [ -r "$cpu_hwmon/temp1_input" ]; then
+          tcpu="$(awk '{printf "%.1f C", $1/1000}' "$cpu_hwmon/temp1_input")"
+        fi
+        printf 'profile: %s\nboost:   %s\nAPU PPT: %s\nTcpu:    %s\n' "$profile" "$boost" "$ppt" "$tcpu"
+      }
+
+      mode="''${1:-status}"
+      if [ "$mode" = "status" ]; then
+        show_status
+        exit 0
+      fi
+
+      if [ "$(id -u)" -ne 0 ]; then
+        exec /run/wrappers/bin/sudo "$0" "$@"
+      fi
+
+      case "$mode" in
+        safe)
+          # Power-bank daily/compile sweet spot (~0% 1T loss, ~2-4% compile loss; passed 165x 300ms/5Hz shocks)
+          ryzenadj \
+            --stapm-limit=28000 --fast-limit=28000 --slow-limit=28000 \
+            --vrm-current=36000 --vrmmax-current=42000 \
+            --vrmsoc-current=15000 --vrmsocmax-current=18000
+          echo 1 > "$BOOST_FILE"
+          echo "safe (EDC 42A / TDC 36A / SoC 15-18A / PPT 28W)" > "$STATE_FILE"
+          ;;
+        eco)
+          # Extra transient margin for low power-bank battery (<20%)
+          ryzenadj \
+            --stapm-limit=28000 --fast-limit=28000 --slow-limit=28000 \
+            --vrm-current=30000 --vrmmax-current=35000 \
+            --vrmsoc-current=12000 --vrmsocmax-current=15000
+          echo 1 > "$BOOST_FILE"
+          echo "eco (EDC 35A / TDC 30A / SoC 12-15A / PPT 28W)" > "$STATE_FILE"
+          ;;
+        full)
+          # Wall-charger (120W) unlocked BIOS 2.17 profile
+          ryzenadj \
+            --stapm-limit=30000 --fast-limit=54000 --slow-limit=35000 \
+            --vrm-current=55000 --vrmmax-current=90000 \
+            --vrmsoc-current=25000 --vrmsocmax-current=35000
+          echo 1 > "$BOOST_FILE"
+          echo "full (BIOS 2.17 unlocked: Fast 54W / Slow 35W / STAPM 30W / EDC 90A)" > "$STATE_FILE"
+          ;;
+        *)
+          echo "Usage: em680-power {safe|eco|full|status}" >&2
+          exit 2
+          ;;
+      esac
+
+      show_status
+    '';
+  };
+in
 {
+
   imports = [ ./hardware-configuration.nix ];
 
   boot.loader.systemd-boot.enable = true;
@@ -37,7 +123,27 @@
     options iwlmvm power_scheme=1
   '';
 
+  # Clamp sub-millisecond VRM inrush current (EDC/TDC) on boot and resume so USB-C
+  # power banks (e.g. CUKTECH 25 SE) do not trip UVP/OCP during bursty compiles,
+  # while keeping full 4.7 GHz single-core boost and ~96-98% multi-core compile speed.
+  environment.systemPackages = [
+    pkgs.ryzenadj
+    em680Power
+  ];
+
+  systemd.services.em680-power-limit = {
+    description = "Apply EM680 EDC/TDC power-bank transient current limit";
+    wantedBy = [ "multi-user.target" "post-resume.target" ];
+    after = [ "post-resume.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = false;
+      ExecStart = "${em680Power}/bin/em680-power safe";
+    };
+  };
+
   services.sunshine = {
+
     enable = true;
     autoStart = true;
     capSysAdmin = true;
