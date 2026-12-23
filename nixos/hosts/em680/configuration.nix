@@ -105,11 +105,12 @@ in
   hardware.firmware = [
     (pkgs.runCommand "em680-sunshine-edid" { } ''
       mkdir -p "$out/lib/firmware/edid"
-      # EDID 1.4 with a 2752x1548 preferred mode at 30 Hz (137.970 MHz, 2920x1575 total).
+      # EDID 1.4 with 2752x1548 preferred mode at 60 Hz (275.940 MHz, 2920x1575 total)
+      # and a secondary 30 Hz mode (137.970 MHz) retained as fallback.
       ${pkgs.coreutils}/bin/base64 --decode > "$out/lib/firmware/edid/em680-sunshine-qhd.bin" <<'EDID'
-      AP///////wBaVAEAAQAAAAEkAQSlPCJ4Bu6Ro1RMmSYPUFQAAAABAQEBAQEBAQEBAQEBAQEB5TXA
-      qKAMG2AwIDUAVVAhAAAaAAAA/ABTdW5zaGluZSBRSEQKAAAAEAAAAAAAAAAAAAAAAAAAAAAAEAAA
-      AAAAAAAAAAAAAAAAAOk=
+      AP///////wBaVAEAAQAAAAEkAQSlPCJ4Bu6Ro1RMmSYPUFQAAAABAQEBAQEBAQEBAQEBAQEBymvA
+      qKAMG2AwIDUAVVAhAAAa5TXAqKAMG2AwIDUAVVAhAAAaAAAA/ABTdW5zaGluZSBRSEQKAAAAEAAA
+      AAAAAAAAAAAAAAAAANA=
       EDID
     '')
   ];
