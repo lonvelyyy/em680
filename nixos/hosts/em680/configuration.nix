@@ -90,6 +90,7 @@ in
   imports = [ ./hardware-configuration.nix ];
 
   boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.efi.canTouchEfiVariables = true;
 
   networking.hostName = "em680";
@@ -123,6 +124,13 @@ in
     options iwlwifi power_save=0
     options iwlmvm power_scheme=1
   '';
+
+  # Enable TCP BBR with fq pacing for better throughput and recovery over 5G/campus links.
+  boot.kernelModules = [ "tcp_bbr" ];
+  boot.kernel.sysctl = {
+    "net.core.default_qdisc" = "fq";
+    "net.ipv4.tcp_congestion_control" = "bbr";
+  };
 
   # Clamp sub-millisecond VRM inrush current (EDC/TDC) on boot and resume so USB-C
   # power banks (e.g. CUKTECH 25 SE) do not trip UVP/OCP during bursty compiles,
