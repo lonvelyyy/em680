@@ -81,8 +81,9 @@ in
 
   xdg.configFile."umbriel/config.toml".source = ./home/umbriel/config.toml;
 
-  # Ensure Sunshine uses wlr-screencopy under Umbriel and avoids Tailscale MTU 1280
-  # IPv4 fragmentation / double WAN encryption over CGNAT, while keeping sunshine.conf
+  # Ensure Sunshine uses wlr-screencopy under Umbriel, avoids Tailscale MTU 1280
+  # IPv4 fragmentation / double encryption, and enforces AMD VAAPI single-frame VBV
+  # to prevent oversized IDR frames from skipping FEC, while keeping sunshine.conf
   # writable for the Sunshine Web UI.
   home.activation.ensureSunshineWlrCapture = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     if [ -z "''${DRY_RUN:-}" ]; then
@@ -93,7 +94,7 @@ in
       elif [ -s "$sunshine_conf" ] && [ -n "$(${pkgs.coreutils}/bin/tail -c 1 "$sunshine_conf")" ]; then
         printf '\n' >> "$sunshine_conf"
       fi
-      for entry in "capture=wlr" "packetsize=1184" "wan_encryption_mode=0"; do
+      for entry in "capture=wlr" "packetsize=1184" "wan_encryption_mode=0" "lan_encryption_mode=0" "vaapi_strict_rc_buffer=enabled"; do
         key="''${entry%%=*}"
         val="''${entry#*=}"
         if ! ${pkgs.gnugrep}/bin/grep -Eq "^[[:space:]]*$key[[:space:]]*=" "$sunshine_conf"; then
