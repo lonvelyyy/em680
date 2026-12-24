@@ -87,13 +87,16 @@ let
 
   sunshineUmbrielDisplay = pkgs.writeShellApplication {
     name = "sunshine-umbriel-display";
-    runtimeInputs = [ pkgs.jq pkgs.coreutils ];
+    runtimeInputs = [ pkgs.jq pkgs.coreutils pkgs.util-linux ];
     text = ''
       action="''${1:-start}"
       output_name="SUNSHINE"
 
+      export PATH="/run/current-system/sw/bin:''${PATH:-}"
       export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+      lock_file="$XDG_RUNTIME_DIR/sunshine-umbriel-display.lock"
       state_file="$XDG_RUNTIME_DIR/sunshine-umbriel-saved-outputs.json"
+      streaming_file="$XDG_RUNTIME_DIR/sunshine-umbriel-streaming"
 
       find_socket() {
         if [ -n "''${UMBRIEL_SOCKET:-}" ] && [ -S "$UMBRIEL_SOCKET" ]; then
@@ -116,6 +119,9 @@ let
       done
 
       if ! find_socket; then
+        if [ "$action" = "watch" ]; then
+          exit 1
+        fi
         exit 0
       fi
 
@@ -143,6 +149,84 @@ let
         else
           printf '[]\n'
         fi
+      }
+
+      save_and_disable_other_outputs() {
+        local normalize_origin="''${1:-0}"
+        local outputs_json active_others saved_json merged_json tmp_state other
+
+        outputs_json="$(get_outputs_json)"
+        active_others="$(
+          jq -c --arg name "$output_name" '
+            [ .[] | select(.name != $name and .enabled == true)
+              | { name: .name, x: (.position.x // 0), y: (.position.y // 0) }
+            ]
+          ' <<< "$outputs_json"
+        )"
+
+        if [ "$(jq -r 'length' <<< "$active_others")" -eq 0 ]; then
+          return 0
+        fi
+
+        saved_json="$(read_saved_outputs)"
+        if [ "$normalize_origin" = "1" ] && [ "$(jq -r 'length' <<< "$saved_json")" -eq 0 ]; then
+          active_others="$(
+            jq -c '
+              (map(.x) | min // 0) as $mx
+              | (map(.y) | min // 0) as $my
+              | map({ name, x: (.x - $mx), y: (.y - $my) })
+            ' <<< "$active_others"
+          )"
+        fi
+
+        merged_json="$(
+          jq -cn --argjson saved "$saved_json" --argjson active "$active_others" '
+            reduce $active[] as $item ($saved;
+              if any(.[]; .name == $item.name) then . else . + [$item] end
+            )
+          '
+        )"
+        tmp_state="''${state_file}.tmp.$$"
+        printf '%s\n' "$merged_json" > "$tmp_state"
+        mv -f "$tmp_state" "$state_file"
+
+        while IFS= read -r other; do
+          [ -n "$other" ] || continue
+          if is_safe_output_name "$other"; then
+            umbriel config set "output.''${other}.enabled" false >/dev/null 2>&1 || umbriel msg output-disable "$other" >/dev/null 2>&1 || true
+          else
+            umbriel msg output-disable "$other" >/dev/null 2>&1 || true
+          fi
+        done < <(jq -r '.[].name' <<< "$active_others")
+
+        for _ in $(seq 1 15); do
+          if ! jq -e --arg name "$output_name" 'any(.[]; .name != $name and .enabled == true)' <<< "$(get_outputs_json)" >/dev/null 2>&1; then
+            break
+          fi
+          sleep 0.1
+        done
+      }
+
+      normalize_enabled_positions() {
+        local outputs_json min_x min_y other nx ny
+        outputs_json="$(get_outputs_json)"
+        min_x="$(jq -r '[ .[] | select(.enabled == true) | (.position.x // 0) ] | min // 0' <<< "$outputs_json")"
+        min_y="$(jq -r '[ .[] | select(.enabled == true) | (.position.y // 0) ] | min // 0' <<< "$outputs_json")"
+        if [ "$min_x" -eq 0 ] && [ "$min_y" -eq 0 ]; then
+          return 0
+        fi
+
+        while IFS=$'\t' read -r other nx ny; do
+          [ -n "$other" ] || continue
+          is_safe_output_name "$other" || continue
+          umbriel config set "output.''${other}.position" "[$nx, $ny]" >/dev/null 2>&1 || true
+          umbriel config unset "output.''${other}.position" >/dev/null 2>&1 || true
+        done < <(
+          jq -r --argjson mx "$min_x" --argjson my "$min_y" '
+            .[] | select(.enabled == true)
+            | [.name, ((.position.x // 0) - $mx), ((.position.y // 0) - $my)] | @tsv
+          ' <<< "$outputs_json"
+        )
       }
 
       ensure_virtual_output() {
@@ -182,157 +266,176 @@ let
         fi
       }
 
-      case "$action" in
-        start)
-          w="''${SUNSHINE_CLIENT_WIDTH:-2752}"
-          h="''${SUNSHINE_CLIENT_HEIGHT:-1548}"
-          fps="''${SUNSHINE_CLIENT_FPS:-60}"
-          is_pos_int "$w" || w=2752
-          is_pos_int "$h" || h=1548
-          is_pos_int "$fps" || fps=60
+      destroy_virtual_output() {
+        local outputs_json has_sunshine
+        outputs_json="$(get_outputs_json)"
+        has_sunshine="$(jq -r --arg name "$output_name" '[ .[] | select(.name == $name) ] | length' <<< "$outputs_json")"
+        if [ "$has_sunshine" -gt 0 ]; then
+          umbriel output-destroy "$output_name" >/dev/null 2>&1 || true
+          for _ in $(seq 1 15); do
+            if ! jq -e --arg name "$output_name" 'any(.[]; .name == $name)' <<< "$(get_outputs_json)" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.1
+          done
+        fi
+        umbriel config unset "output.''${output_name}.mode" >/dev/null 2>&1 || true
+        umbriel config unset "output.''${output_name}.position" >/dev/null 2>&1 || true
+      }
 
-          ensure_virtual_output "$w" "$h" "$fps"
+      do_start() {
+        local w h fps
+        w="''${SUNSHINE_CLIENT_WIDTH:-2752}"
+        h="''${SUNSHINE_CLIENT_HEIGHT:-1548}"
+        fps="''${SUNSHINE_CLIENT_FPS:-60}"
+        is_pos_int "$w" || w=2752
+        is_pos_int "$h" || h=1548
+        is_pos_int "$fps" || fps=60
 
-          # Apollo-style exclusive virtual display: save and disable physical outputs
-          # so streaming runs single-monitor with client-native resolution and the
-          # desk display powers off cleanly.
-          outputs_json="$(get_outputs_json)"
-          active_others="$(
-            jq -c --arg name "$output_name" '
-              [ .[] | select(.name != $name and .enabled == true)
-                | { name: .name, x: (.position.x // 0), y: (.position.y // 0) }
-              ]
-            ' <<< "$outputs_json"
-          )"
+        : > "$streaming_file"
+        ensure_virtual_output "$w" "$h" "$fps"
+        save_and_disable_other_outputs 0
+        umbriel config set "output.''${output_name}.position" "[0, 0]" >/dev/null 2>&1 || true
+        sleep 0.3
+      }
 
-          if [ "$(jq -r 'length' <<< "$active_others")" -gt 0 ]; then
-            saved_json="$(read_saved_outputs)"
-            merged_json="$(
-              jq -cn --argjson saved "$saved_json" --argjson active "$active_others" '
-                reduce $active[] as $item ($saved;
-                  if any(.[]; .name == $item.name) then . else . + [$item] end
-                )
-              '
-            )"
-            tmp_state="''${state_file}.tmp.$$"
-            printf '%s\n' "$merged_json" > "$tmp_state"
-            mv -f "$tmp_state" "$state_file"
+      do_stop() {
+        local outputs_json saved_json saved_count enabled_others_now disabled_others_now enabled_others other ox oy
+        rm -f "$streaming_file"
 
+        outputs_json="$(get_outputs_json)"
+        saved_json="$(read_saved_outputs)"
+        saved_count="$(jq -r 'length' <<< "$saved_json")"
+
+        if [ "$saved_count" -gt 0 ]; then
+          while IFS= read -r other; do
+            [ -n "$other" ] || continue
+            if jq -e --arg name "$other" 'any(.[]; .name == $name and .enabled == false)' <<< "$outputs_json" >/dev/null 2>&1; then
+              if is_safe_output_name "$other"; then
+                umbriel config unset "output.''${other}.enabled" >/dev/null 2>&1 || true
+              fi
+              umbriel msg output-enable "$other" >/dev/null 2>&1 || true
+            fi
+          done < <(jq -r '.[].name' <<< "$saved_json")
+
+          for _ in $(seq 1 20); do
+            outputs_json="$(get_outputs_json)"
+            if jq -e --argjson saved "$saved_json" '[ .[] | select(.name as $n | $saved | any(.[]; .name == $n)) ] as $present | ($present | length) > 0 and ($present | all(.[]; .enabled == true))' <<< "$outputs_json" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.1
+          done
+        else
+          enabled_others_now="$(jq -r --arg name "$output_name" '[ .[] | select(.name != $name and .enabled == true) ] | length' <<< "$outputs_json")"
+          disabled_others_now="$(jq -r --arg name "$output_name" '[ .[] | select(.name != $name and .enabled == false) ] | length' <<< "$outputs_json")"
+          if [ "$enabled_others_now" -eq 0 ] && [ "$disabled_others_now" -gt 0 ]; then
             while IFS= read -r other; do
               [ -n "$other" ] || continue
               if is_safe_output_name "$other"; then
-                umbriel config set "output.''${other}.enabled" false >/dev/null 2>&1 || umbriel msg output-disable "$other" >/dev/null 2>&1 || true
-              else
-                umbriel msg output-disable "$other" >/dev/null 2>&1 || true
+                umbriel config unset "output.''${other}.enabled" >/dev/null 2>&1 || true
               fi
-            done < <(jq -r '.[].name' <<< "$active_others")
-
-            for _ in $(seq 1 15); do
-              if ! jq -e --arg name "$output_name" 'any(.[]; .name != $name and .enabled == true)' <<< "$(get_outputs_json)" >/dev/null 2>&1; then
-                break
-              fi
-              sleep 0.1
-            done
-          fi
-
-          umbriel config set "output.''${output_name}.position" "[0, 0]" >/dev/null 2>&1 || true
-          sleep 0.3
-          ;;
-        stop|restore)
-          outputs_json="$(get_outputs_json)"
-          saved_json="$(read_saved_outputs)"
-          saved_count="$(jq -r 'length' <<< "$saved_json")"
-
-          if [ "$saved_count" -gt 0 ]; then
-            while IFS= read -r other; do
-              [ -n "$other" ] || continue
-              if jq -e --arg name "$other" 'any(.[]; .name == $name and .enabled == false)' <<< "$outputs_json" >/dev/null 2>&1; then
-                if is_safe_output_name "$other"; then
-                  umbriel config unset "output.''${other}.enabled" >/dev/null 2>&1 || true
-                fi
-                umbriel msg output-enable "$other" >/dev/null 2>&1 || true
-              fi
-            done < <(jq -r '.[].name' <<< "$saved_json")
+              umbriel msg output-enable "$other" >/dev/null 2>&1 || true
+            done < <(jq -r --arg name "$output_name" '.[] | select(.name != $name and .enabled == false) | .name' <<< "$outputs_json")
 
             for _ in $(seq 1 20); do
               outputs_json="$(get_outputs_json)"
-              if jq -e --argjson saved "$saved_json" '[ .[] | select(.name as $n | $saved | any(.[]; .name == $n)) ] as $present | ($present | length) > 0 and ($present | all(.[]; .enabled == true))' <<< "$outputs_json" >/dev/null 2>&1; then
+              if jq -e --arg name "$output_name" 'any(.[]; .name != $name and .enabled == true)' <<< "$outputs_json" >/dev/null 2>&1; then
                 break
               fi
               sleep 0.1
             done
+          fi
+        fi
+
+        outputs_json="$(get_outputs_json)"
+        enabled_others="$(jq -r --arg name "$output_name" '[ .[] | select(.name != $name and .enabled == true) ] | length' <<< "$outputs_json")"
+
+        if [ "$enabled_others" -gt 0 ]; then
+          destroy_virtual_output
+          if [ "$saved_count" -gt 0 ]; then
+            outputs_json="$(get_outputs_json)"
+            while IFS=$'\t' read -r other ox oy; do
+              [ -n "$other" ] || continue
+              is_safe_output_name "$other" || continue
+              if jq -e --arg name "$other" 'any(.[]; .name == $name and .enabled == true)' <<< "$outputs_json" >/dev/null 2>&1; then
+                umbriel config set "output.''${other}.position" "[$ox, $oy]" >/dev/null 2>&1 || true
+                umbriel config unset "output.''${other}.position" >/dev/null 2>&1 || true
+              fi
+            done < <(jq -r '.[] | [.name, (.x // 0), (.y // 0)] | @tsv' <<< "$saved_json")
           else
-            # Recovery fallback: if state file is missing while a physical monitor is
-            # stuck disabled and SUNSHINE is the sole enabled screen, re-enable it.
-            enabled_others_now="$(jq -r --arg name "$output_name" '[ .[] | select(.name != $name and .enabled == true) ] | length' <<< "$outputs_json")"
-            disabled_others_now="$(jq -r --arg name "$output_name" '[ .[] | select(.name != $name and .enabled == false) ] | length' <<< "$outputs_json")"
-            if [ "$enabled_others_now" -eq 0 ] && [ "$disabled_others_now" -gt 0 ]; then
-              while IFS= read -r other; do
-                [ -n "$other" ] || continue
-                if is_safe_output_name "$other"; then
-                  umbriel config unset "output.''${other}.enabled" >/dev/null 2>&1 || true
-                fi
-                umbriel msg output-enable "$other" >/dev/null 2>&1 || true
-              done < <(jq -r --arg name "$output_name" '.[] | select(.name != $name and .enabled == false) | .name' <<< "$outputs_json")
-
-              for _ in $(seq 1 20); do
-                outputs_json="$(get_outputs_json)"
-                if jq -e --arg name "$output_name" 'any(.[]; .name != $name and .enabled == true)' <<< "$outputs_json" >/dev/null 2>&1; then
-                  break
-                fi
-                sleep 0.1
-              done
-            fi
+            normalize_enabled_positions
           fi
+        fi
 
-          outputs_json="$(get_outputs_json)"
-          enabled_others="$(jq -r --arg name "$output_name" '[ .[] | select(.name != $name and .enabled == true) ] | length' <<< "$outputs_json")"
-          has_sunshine="$(jq -r --arg name "$output_name" '[ .[] | select(.name == $name) ] | length' <<< "$outputs_json")"
+        rm -f "$state_file"
+      }
 
-          if [ "$enabled_others" -gt 0 ]; then
-            if [ "$has_sunshine" -gt 0 ]; then
-              umbriel output-destroy "$output_name" >/dev/null 2>&1 || true
-              for _ in $(seq 1 15); do
-                if ! jq -e --arg name "$output_name" 'any(.[]; .name == $name)' <<< "$(get_outputs_json)" >/dev/null 2>&1; then
-                  break
-                fi
-                sleep 0.1
-              done
-            fi
-            umbriel config unset "output.''${output_name}.mode" >/dev/null 2>&1 || true
-            umbriel config unset "output.''${output_name}.position" >/dev/null 2>&1 || true
+      do_ensure_headless() {
+        local outputs_json enabled_count
+        outputs_json="$(get_outputs_json)"
+        enabled_count="$(jq -r '[ .[] | select(.enabled == true) ] | length' <<< "$outputs_json")"
+        if [ "$enabled_count" -eq 0 ]; then
+          ensure_virtual_output 2752 1548 60
+          umbriel config set "output.''${output_name}.position" "[0, 0]" >/dev/null 2>&1 || true
+          sleep 0.3
+        fi
+      }
 
-            if [ "$saved_count" -gt 0 ]; then
-              outputs_json="$(get_outputs_json)"
-              while IFS=$'\t' read -r other ox oy; do
-                [ -n "$other" ] || continue
-                is_safe_output_name "$other" || continue
-                if jq -e --arg name "$other" 'any(.[]; .name == $name and .enabled == true)' <<< "$outputs_json" >/dev/null 2>&1; then
-                  umbriel config set "output.''${other}.position" "[$ox, $oy]" >/dev/null 2>&1 || true
-                  umbriel config unset "output.''${other}.position" >/dev/null 2>&1 || true
-                fi
-              done < <(jq -r '.[] | [.name, (.x // 0), (.y // 0)] | @tsv' <<< "$saved_json")
-            fi
+      reconcile_hotplug() {
+        local outputs_json has_sunshine active_others_count
+        outputs_json="$(get_outputs_json)"
+        has_sunshine="$(jq -r --arg name "$output_name" '[ .[] | select(.name == $name) ] | length' <<< "$outputs_json")"
+        if [ "$has_sunshine" -eq 0 ]; then
+          return 0
+        fi
+
+        active_others_count="$(jq -r --arg name "$output_name" '[ .[] | select(.name != $name and .enabled == true) ] | length' <<< "$outputs_json")"
+        if [ "$active_others_count" -eq 0 ]; then
+          return 0
+        fi
+
+        if [ -f "$streaming_file" ]; then
+          # Mid-stream physical monitor hotplug: record (origin-normalized if headless)
+          # and disable it so the stream stays cleanly single-screen until Quit App.
+          if jq -e --arg name "$output_name" 'any(.[]; .name == $name and .enabled == true)' <<< "$outputs_json" >/dev/null 2>&1; then
+            save_and_disable_other_outputs 1
+            umbriel config set "output.''${output_name}.position" "[0, 0]" >/dev/null 2>&1 || true
           fi
-
+        else
+          # Idle fallback SUNSHINE with a live physical display plugged in:
+          # destroy the idle virtual output and shift the physical display to (0, 0).
+          destroy_virtual_output
+          normalize_enabled_positions
           rm -f "$state_file"
+        fi
+      }
+
+      case "$action" in
+        start)
+          ( flock 9; do_start ) 9>"$lock_file"
+          ;;
+        stop|restore)
+          ( flock 9; do_stop ) 9>"$lock_file"
           ;;
         ensure-headless)
-          outputs_json="$(get_outputs_json)"
-          enabled_count="$(jq -r '[ .[] | select(.enabled == true) ] | length' <<< "$outputs_json")"
-          if [ "$enabled_count" -eq 0 ]; then
-            ensure_virtual_output 2752 1548 60
-            umbriel config set "output.''${output_name}.position" "[0, 0]" >/dev/null 2>&1 || true
-            sleep 0.3
-          fi
+          ( flock 9; do_ensure_headless ) 9>"$lock_file"
+          ;;
+        reconcile)
+          ( flock 9; reconcile_hotplug ) 9>"$lock_file"
+          ;;
+        watch)
+          while IFS= read -r _; do
+            ( flock 9; reconcile_hotplug ) 9>"$lock_file" || true
+          done < <(umbriel subscribe outputs)
           ;;
         *)
-          echo "Usage: sunshine-umbriel-display {start|stop|restore|ensure-headless}" >&2
+          echo "Usage: sunshine-umbriel-display {start|stop|restore|ensure-headless|reconcile|watch}" >&2
           exit 2
           ;;
       esac
     '';
   };
+
 in
 {
 
@@ -400,6 +503,20 @@ in
   systemd.user.services.sunshine.serviceConfig = {
     ExecStartPre = "${sunshineUmbrielDisplay}/bin/sunshine-umbriel-display ensure-headless";
     ExecStopPost = "${sunshineUmbrielDisplay}/bin/sunshine-umbriel-display stop";
+  };
+
+  # Automatically clean up idle fallback SUNSHINE when a physical monitor is plugged in,
+  # and keep mid-stream hotplugged physical monitors disabled until Quit App.
+  systemd.user.services.sunshine-umbriel-display-watch = {
+    description = "Auto-reconcile Sunshine virtual display on Umbriel output hotplug";
+    wantedBy = [ "umbriel-session.target" ];
+    partOf = [ "umbriel-session.target" ];
+    after = [ "umbriel.service" "graphical-session.target" ];
+    serviceConfig = {
+      ExecStart = "${sunshineUmbrielDisplay}/bin/sunshine-umbriel-display watch";
+      Restart = "always";
+      RestartSec = "2s";
+    };
   };
 
   # Grant Sunshine CAP_SYS_NICE (EGL high-priority context) and allow negative nice
