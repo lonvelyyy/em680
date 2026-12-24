@@ -84,6 +84,111 @@ let
       show_status
     '';
   };
+
+  sunshineUmbrielDisplay = pkgs.writeShellApplication {
+    name = "sunshine-umbriel-display";
+    runtimeInputs = [ pkgs.jq pkgs.coreutils ];
+    text = ''
+      action="''${1:-start}"
+      output_name="SUNSHINE"
+
+      export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+      find_socket() {
+        if [ -n "''${UMBRIEL_SOCKET:-}" ] && [ -S "$UMBRIEL_SOCKET" ]; then
+          return 0
+        fi
+        for sock in "$XDG_RUNTIME_DIR"/umbriel-*.sock; do
+          if [ -S "$sock" ]; then
+            export UMBRIEL_SOCKET="$sock"
+            return 0
+          fi
+        done
+        return 1
+      }
+
+      for _ in $(seq 1 30); do
+        if find_socket; then
+          break
+        fi
+        sleep 0.1
+      done
+
+      get_outputs_json() {
+        umbriel outputs --json 2>/dev/null || printf '[]\n'
+      }
+
+      is_pos_int() {
+        case "''${1:-}" in
+          ""|*[!0-9]*) return 1 ;;
+          *) [ "$1" -gt 0 ] ;;
+        esac
+      }
+
+      case "$action" in
+        start)
+          w="''${SUNSHINE_CLIENT_WIDTH:-2752}"
+          h="''${SUNSHINE_CLIENT_HEIGHT:-1548}"
+          fps="''${SUNSHINE_CLIENT_FPS:-60}"
+          is_pos_int "$w" || w=2752
+          is_pos_int "$h" || h=1548
+          is_pos_int "$fps" || fps=60
+
+          outputs_json="$(get_outputs_json)"
+          existing_match="$(
+            jq -r --arg name "$output_name" --argjson w "$w" --argjson h "$h" --argjson fps "$fps" '
+              [ .[] | select(.name == $name)
+                | .modes[] | select(.current == true)
+                | select(.width == $w and .height == $h and (((.refresh_mhz - ($fps * 1000)) | fabs) <= 1000))
+              ] | length
+            ' <<< "$outputs_json"
+          )"
+          if [ "$existing_match" -gt 0 ]; then
+            exit 0
+          fi
+
+          has_existing="$(jq -r --arg name "$output_name" '[ .[] | select(.name == $name) ] | length' <<< "$outputs_json")"
+          if [ "$has_existing" -gt 0 ]; then
+            umbriel output-destroy "$output_name" >/dev/null 2>&1 || true
+            sleep 0.2
+          fi
+
+          umbriel output-create "$output_name" "''${w}x''${h}@''${fps}" >/dev/null
+          for _ in $(seq 1 20); do
+            if jq -e --arg name "$output_name" 'any(.[]; .name == $name)' <<< "$(get_outputs_json)" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.1
+          done
+          sleep 0.3
+          ;;
+        stop)
+          outputs_json="$(get_outputs_json)"
+          other_count="$(jq -r --arg name "$output_name" '[ .[] | select(.name != $name) ] | length' <<< "$outputs_json")"
+          if [ "$other_count" -gt 0 ]; then
+            umbriel output-destroy "$output_name" >/dev/null 2>&1 || true
+          fi
+          ;;
+        ensure-headless)
+          outputs_json="$(get_outputs_json)"
+          total_count="$(jq -r 'length' <<< "$outputs_json")"
+          if [ "$total_count" -eq 0 ]; then
+            umbriel output-create "$output_name" "2752x1548@60" >/dev/null
+            for _ in $(seq 1 20); do
+              if jq -e --arg name "$output_name" 'any(.[]; .name == $name)' <<< "$(get_outputs_json)" >/dev/null 2>&1; then
+                break
+              fi
+              sleep 0.1
+            done
+            sleep 0.3
+          fi
+          ;;
+        *)
+          echo "Usage: sunshine-umbriel-display {start|stop|ensure-headless}" >&2
+          exit 2
+          ;;
+      esac
+    '';
+  };
 in
 {
 
@@ -96,25 +201,6 @@ in
   networking.hostName = "em680";
 
   boot.kernelPackages = pkgs.linuxPackages_latest;
-
-  # Use the unused DP-1 connector as a virtual display for streaming.
-  boot.kernelParams = [
-    "video=DP-1:e"
-    "drm.edid_firmware=DP-1:edid/em680-sunshine-qhd.bin"
-  ];
-  boot.initrd.extraFirmwarePaths = [ "edid/em680-sunshine-qhd.bin" ];
-  hardware.firmware = [
-    (pkgs.runCommand "em680-sunshine-edid" { } ''
-      mkdir -p "$out/lib/firmware/edid"
-      # EDID 1.4 with 2752x1548 preferred mode at 60 Hz (275.940 MHz, 2920x1575 total)
-      # and a secondary 30 Hz mode (137.970 MHz) retained as fallback.
-      ${pkgs.coreutils}/bin/base64 --decode > "$out/lib/firmware/edid/em680-sunshine-qhd.bin" <<'EDID'
-      AP///////wBaVAEAAQAAAAEkAQSlPCJ4Bu6Ro1RMmSYPUFQAAAABAQEBAQEBAQEBAQEBAQEBymvA
-      qKAMG2AwIDUAVVAhAAAa5TXAqKAMG2AwIDUAVVAhAAAaAAAA/ABTdW5zaGluZSBRSEQKAAAAEAAA
-      AAAAAAAAAAAAAAAAANA=
-      EDID
-    '')
-  ];
 
   hardware.bluetooth.enable = true;
 
@@ -138,6 +224,7 @@ in
   environment.systemPackages = [
     pkgs.ryzenadj
     em680Power
+    sunshineUmbrielDisplay
   ];
 
   systemd.services.em680-power-limit = {
@@ -162,6 +249,12 @@ in
     capSysAdmin = true;
     openFirewall = false;
   };
+
+  # Ensure at least one Umbriel virtual output exists before Sunshine starts on
+  # headless boots (0 physical monitors), while leaving desktop single-monitor
+  # when a physical display is attached.
+  systemd.user.services.sunshine.serviceConfig.ExecStartPre =
+    "${sunshineUmbrielDisplay}/bin/sunshine-umbriel-display ensure-headless";
 
   # Grant Sunshine CAP_SYS_NICE (EGL high-priority context) and allow negative nice
   # values via RLIMIT_NICE so thread priority elevation still works after cap drop.
