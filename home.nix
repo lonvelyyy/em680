@@ -103,7 +103,7 @@ in
       elif [ -s "$sunshine_conf" ] && [ -n "$(${pkgs.coreutils}/bin/tail -c 1 "$sunshine_conf")" ]; then
         printf '\n' >> "$sunshine_conf"
       fi
-      for entry in "capture=wlr" "packetsize=1184" "wan_encryption_mode=0" "lan_encryption_mode=0" "vaapi_strict_rc_buffer=enabled" "output_name=SUNSHINE"; do
+      for entry in "capture=wlr" "packetsize=1184" "wan_encryption_mode=0" "lan_encryption_mode=0" "vaapi_strict_rc_buffer=enabled"; do
         key="''${entry%%=*}"
         val="''${entry#*=}"
         if ! ${pkgs.gnugrep}/bin/grep -Eq "^[[:space:]]*$key[[:space:]]*=" "$sunshine_conf"; then
