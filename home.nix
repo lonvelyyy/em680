@@ -103,7 +103,7 @@ in
       elif [ -s "$sunshine_conf" ] && [ -n "$(${pkgs.coreutils}/bin/tail -c 1 "$sunshine_conf")" ]; then
         printf '\n' >> "$sunshine_conf"
       fi
-      for entry in "capture=wlr" "packetsize=1184" "wan_encryption_mode=0" "lan_encryption_mode=0" "vaapi_strict_rc_buffer=enabled"; do
+      for entry in "capture=wlr" "packetsize=1184" "wan_encryption_mode=0" "lan_encryption_mode=0" "vaapi_strict_rc_buffer=enabled" "output_name=SUNSHINE"; do
         key="''${entry%%=*}"
         val="''${entry#*=}"
         if ! ${pkgs.gnugrep}/bin/grep -Eq "^[[:space:]]*$key[[:space:]]*=" "$sunshine_conf"; then
@@ -312,6 +312,92 @@ in
         done
 
         umbriel msg window-focus "$orig_id" >/dev/null
+      '';
+    })
+    (writeShellApplication {
+      name = "sunshine-umbriel-display";
+      runtimeInputs = [ jq coreutils ];
+      text = ''
+        action="''${1:-start}"
+        output_name="SUNSHINE"
+
+        export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+        if [ -z "''${UMBRIEL_SOCKET:-}" ]; then
+          for sock in "$XDG_RUNTIME_DIR"/umbriel-*.sock; do
+            if [ -S "$sock" ]; then
+              export UMBRIEL_SOCKET="$sock"
+              break
+            fi
+          done
+        fi
+
+        get_outputs_json() {
+          umbriel outputs --json 2>/dev/null || printf '[]\n'
+        }
+
+        is_pos_int() {
+          case "''${1:-}" in
+            ""|*[!0-9]*) return 1 ;;
+            *) [ "$1" -gt 0 ] ;;
+          esac
+        }
+
+        case "$action" in
+          start)
+            w="''${SUNSHINE_CLIENT_WIDTH:-2752}"
+            h="''${SUNSHINE_CLIENT_HEIGHT:-1548}"
+            fps="''${SUNSHINE_CLIENT_FPS:-60}"
+            is_pos_int "$w" || w=2752
+            is_pos_int "$h" || h=1548
+            is_pos_int "$fps" || fps=60
+
+            outputs_json="$(get_outputs_json)"
+            existing_match="$(
+              jq -r --arg name "$output_name" --argjson w "$w" --argjson h "$h" --argjson fps "$fps" '
+                [ .[] | select(.name == $name)
+                  | .modes[] | select(.current == true)
+                  | select(.width == $w and .height == $h and (((.refresh_mhz - ($fps * 1000)) | fabs) <= 1000))
+                ] | length
+              ' <<< "$outputs_json"
+            )"
+            if [ "$existing_match" -gt 0 ]; then
+              exit 0
+            fi
+
+            has_existing="$(jq -r --arg name "$output_name" '[ .[] | select(.name == $name) ] | length' <<< "$outputs_json")"
+            if [ "$has_existing" -gt 0 ]; then
+              umbriel output-destroy "$output_name" >/dev/null 2>&1 || true
+              sleep 0.2
+            fi
+
+            umbriel output-create "$output_name" "''${w}x''${h}@''${fps}" >/dev/null
+            for _ in $(seq 1 20); do
+              if jq -e --arg name "$output_name" 'any(.[]; .name == $name)' <<< "$(get_outputs_json)" >/dev/null 2>&1; then
+                break
+              fi
+              sleep 0.1
+            done
+            sleep 0.3
+            ;;
+          stop)
+            outputs_json="$(get_outputs_json)"
+            other_count="$(jq -r --arg name "$output_name" '[ .[] | select(.name != $name) ] | length' <<< "$outputs_json")"
+            if [ "$other_count" -gt 0 ]; then
+              umbriel output-destroy "$output_name" >/dev/null 2>&1 || true
+            fi
+            ;;
+          ensure-headless)
+            outputs_json="$(get_outputs_json)"
+            total_count="$(jq -r 'length' <<< "$outputs_json")"
+            if [ "$total_count" -eq 0 ]; then
+              umbriel output-create "$output_name" "2752x1548@60" >/dev/null
+            fi
+            ;;
+          *)
+            echo "Usage: sunshine-umbriel-display {start|stop|ensure-headless}" >&2
+            exit 2
+            ;;
+        esac
       '';
     })
   ];

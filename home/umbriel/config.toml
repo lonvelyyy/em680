@@ -71,6 +71,9 @@ workspaces = "global"
 
 [output.DP-8]
 workspaces = "global"
+
+[output.SUNSHINE]
+workspaces = "global"
 [[workspace]]
 name = "1"
 
