@@ -390,6 +390,33 @@ in
     };
   };
 
+  systemd.user.services.omni-control = {
+    description = "omni-control Computer-Use daemon & reverse hub (Umbriel Wayland)";
+    wantedBy = [ "umbriel-session.target" ];
+    partOf = [ "umbriel-session.target" ];
+    after = [ "umbriel.service" "graphical-session.target" ];
+    path = [
+      pkgs.coreutils
+      "/run/current-system/sw"
+    ];
+    unitConfig = {
+      ConditionPathExists = "%h/.config/omni-control/config.toml";
+    };
+    serviceConfig = {
+      ExecStart = "%h/.local/bin/omni-control serve --config %h/.config/omni-control/config.toml";
+      Restart = "on-failure";
+      RestartSec = 3;
+      TimeoutStopSec = 5;
+      NoNewPrivileges = true;
+      UMask = "0077";
+      LockPersonality = true;
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      SystemCallArchitectures = "native";
+    };
+  };
+
   # Grant Sunshine CAP_SYS_NICE (EGL high-priority context) and allow negative nice
   # values via RLIMIT_NICE so thread priority elevation still works after cap drop.
   security.wrappers.sunshine.capabilities = lib.mkForce "cap_sys_admin,cap_sys_nice+p";
@@ -404,8 +431,11 @@ in
   systemd.services."user@".serviceConfig.LimitNICE = -20;
 
   networking.firewall.interfaces.wlp1s0 = {
-    allowedTCPPorts = [ 3773 47984 47989 48010 ];
+    allowedTCPPorts = [ 3773 18900 18901 47984 47989 48010 ];
     allowedUDPPorts = [ 47998 47999 48000 48002 48010 ];
+  };
+  networking.firewall.interfaces.tailscale0 = {
+    allowedTCPPorts = [ 18900 18901 ];
   };
 
   services.openssh = {
@@ -515,7 +545,7 @@ in
   users.users."lonvelyyy" = {
     isNormalUser = true;
     description = "lonvelyyy";
-    extraGroups = [ "networkmanager" "wheel" "uinput" ];
+    extraGroups = [ "networkmanager" "wheel" "uinput" "input" ];
     packages = with pkgs; [];
   };
 
